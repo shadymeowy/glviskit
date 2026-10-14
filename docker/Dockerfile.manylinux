@@ -1,0 +1,15 @@
+# glibc library and wheel builds. Both happen here so the glibc floor and the
+# C++ runtime match what auditwheel expects. Pass BASE and --platform together
+# to build the aarch64 variant.
+ARG BASE=quay.io/pypa/manylinux_2_28_x86_64
+FROM ${BASE}
+
+RUN dnf install -y --setopt=install_weak_deps=False \
+        libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXi-devel \
+        libXfixes-devel libxkbcommon-devel wayland-devel \
+        mesa-libGL-devel mesa-libEGL-devel libdrm-devel mesa-libgbm-devel \
+        systemd-devel alsa-lib-devel pulseaudio-libs-devel \
+        ninja-build mesa-dri-drivers \
+    && dnf clean all
+
+WORKDIR /src

@@ -14,14 +14,18 @@ endif()
 # need position independent code for shared libraries
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# hide everything by default so only the glv_* C API is exported; this also
+# covers SDL3, Dear ImGui and glm, which are added below
+foreach(lang C CXX OBJC OBJCXX)
+    set(CMAKE_${lang}_VISIBILITY_PRESET hidden)
+endforeach()
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+
 # possible gl backends
 set(GLVISKIT_GL_TYPE "AUTO" CACHE STRING "Type of OpenGL backend to use (AUTO, GLAD_GL, GLAD_GLES2, NATIVE_GL, NATIVE_GLES2, NONE)")
 
-# statically link the C/C++ runtime into glviskit_c for redistributable binaries
-option(GLVISKIT_STATIC_RUNTIME "Statically link the C/C++ runtime into glviskit_c" OFF)
-if(GLVISKIT_STATIC_RUNTIME AND MSVC)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-endif()
+# also emit a single static archive holding glviskit, Dear ImGui and SDL3
+option(GLVISKIT_BUILD_STATIC_BUNDLE "Build a bundled static glviskit_c archive" OFF)
 
 # enable clang-tidy if available
 find_program(CLANG_TIDY_EXE NAMES "clang-tidy")
@@ -91,21 +95,57 @@ set_target_properties(glviskit_c PROPERTIES
     VISIBILITY_INLINES_HIDDEN ON
 )
 
-# export only the glv_* C API; localize statically linked SDL3/glviskit_lib
-# symbols so they do not leak from the shared library
-if(APPLE)
-    target_link_options(glviskit_c PRIVATE
-        "LINKER:-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/cmake/glviskit_c.exports")
-elseif(UNIX)
-    target_link_options(glviskit_c PRIVATE "LINKER:--exclude-libs,ALL")
-endif()
+if(GLVISKIT_BUILD_STATIC_BUNDLE)
+    add_library(glviskit_c_static STATIC
+        src/c_api.cpp
+    )
+    add_library(glviskit::c_api_static ALIAS glviskit_c_static)
 
-# optionally fold the C/C++ runtime into the library for redistribution
-if(GLVISKIT_STATIC_RUNTIME AND NOT MSVC AND NOT APPLE)
-    target_link_options(glviskit_c PRIVATE -static-libstdc++ -static-libgcc)
-endif()
+    target_link_libraries(glviskit_c_static PUBLIC
+        glviskit::glviskit
+    )
 
-# if skbuild is available, build python bindings
-if(SKBUILD)
-    add_subdirectory(python)
+    target_compile_features(glviskit_c_static PRIVATE cxx_std_20)
+    target_compile_definitions(glviskit_c_static PUBLIC GLVISKIT_C_STATIC=1)
+    target_include_directories(glviskit_c_static PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+    )
+
+    set(GLVISKIT_BUNDLE_FILE
+        "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}glviskit_c_bundle${CMAKE_STATIC_LIBRARY_SUFFIX}")
+
+    set(GLVISKIT_BUNDLE_INPUTS
+        $<TARGET_FILE:glviskit_c_static>
+        $<TARGET_FILE:glviskit_lib>
+    )
+    if(TARGET SDL3::SDL3-static)
+        list(APPEND GLVISKIT_BUNDLE_INPUTS $<TARGET_FILE:SDL3::SDL3-static>)
+    endif()
+
+    set(GLVISKIT_ARCHIVER "${CMAKE_AR}")
+    if(NOT GLVISKIT_ARCHIVER AND MSVC)
+        find_program(GLVISKIT_MSVC_LIB NAMES lib)
+        set(GLVISKIT_ARCHIVER "${GLVISKIT_MSVC_LIB}")
+    endif()
+    find_program(GLVISKIT_LIBTOOL NAMES libtool)
+
+    if(MSVC)
+        set(GLVISKIT_BUNDLE_MODE "MSVC")
+    else()
+        set(GLVISKIT_BUNDLE_MODE "AR")
+    endif()
+
+    add_custom_command(TARGET glviskit_c_static POST_BUILD
+        COMMAND "${CMAKE_COMMAND}"
+            "-DMODE=${GLVISKIT_BUNDLE_MODE}"
+            "-DAR=${GLVISKIT_ARCHIVER}"
+            "-DLIBTOOL=${GLVISKIT_LIBTOOL}"
+            "-DOUT=${GLVISKIT_BUNDLE_FILE}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BundleStatic.cmake"
+            -- ${GLVISKIT_BUNDLE_INPUTS}
+        BYPRODUCTS "${GLVISKIT_BUNDLE_FILE}"
+        COMMENT "Bundling ${GLVISKIT_BUNDLE_FILE}"
+        VERBATIM
+    )
 endif()

@@ -1,0 +1,14 @@
+# musl library and wheel builds. Both happen here so the C++ runtime matches
+# what the extension links against. Pass BASE and --platform together to build
+# the aarch64 variant.
+ARG BASE=quay.io/pypa/musllinux_1_2_x86_64
+FROM ${BASE}
+
+RUN apk add --no-cache \
+        build-base cmake samurai linux-headers \
+        libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
+        libxfixes-dev libxkbcommon-dev wayland-dev wayland-protocols \
+        mesa-dev mesa-dri-gallium libdrm-dev eudev-dev alsa-lib-dev pulseaudio-dev \
+    && ln -sf /usr/bin/samu /usr/local/bin/ninja
+
+WORKDIR /src

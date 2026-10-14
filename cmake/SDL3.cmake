@@ -11,6 +11,10 @@ if (NOT EMSCRIPTEN)
     set(SDL_STATIC_PIC ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(SDL3)
 
+    # SDL marks its public API visible on every platform, static or not, which
+    # would re-export all of it from glviskit_c
+    target_compile_definitions(SDL3-static PUBLIC SDL_DECLSPEC=)
+
     # link SDL3 to the main library
     target_link_libraries(glviskit_lib PUBLIC
         SDL3::SDL3-static

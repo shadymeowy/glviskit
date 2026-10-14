@@ -51,7 +51,8 @@ Because geometry remains on the GPU until you change it, the library stays pract
 - `python`: Python extension module and stub file
 - `julia`: Julia package (`GLViskit.jl`)
 - `examples`: C++ and Python examples
-- `cmake`: dependency and backend setup
+- `cmake`: dependency and backend setup, plus per-target toolchain files
+- `docker`: container images and drivers for the cross builds and the wheels
 
 ## Build requirements
 
@@ -61,9 +62,41 @@ For a native build you will need:
 - CMake 3.15 or newer
 - Python 3.9 or newer if you want the Python package
 
-The CMake build fetches `SDL3` and `glm` automatically. Python builds use `scikit-build-core` and Cython.
+The CMake build fetches `SDL3` and `glm` automatically. The Python package is built with setuptools and Cython against a prebuilt library, so it does not use CMake at all.
 
 WebAssembly builds with Emscripten are also supported. For that target, `glm` is still fetched by CMake and SDL3 comes from the Emscripten toolchain. See `examples/demo_wasm` for a working example.
+
+## Build the libraries and wheels
+
+Everything is built from one Linux machine with containers:
+
+```sh
+MACOS_SDK=~/MacOSX15.5.sdk docker/build.sh        # libglviskit_c for every target
+MACOS_SDK=~/MacOSX15.5.sdk docker/build-wheels.sh # wheels into dist/wheels
+```
+
+Each Linux target builds natively in the manylinux or musllinux image its wheel
+is tagged for, so the glibc floor and the C++ runtime always match what
+`auditwheel` expects; the aarch64 images run under emulation for that reason.
+Windows and macOS are cross-compiled with [zig](https://ziglang.org) from
+`docker/Dockerfile.cross`, each with a standalone toolchain file in
+`cmake/platform/`, so a single target can also be built by hand:
+
+```sh
+cmake -S . -B build/x86_64-pc-windows-gnu -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/platform/x86_64-pc-windows-gnu.cmake \
+    -DCMAKE_BUILD_TYPE=Release -DGLVISKIT_BUILD_STATIC_BUNDLE=ON
+cmake --build build/x86_64-pc-windows-gnu --target glviskit_c glviskit_c_static
+```
+
+Every target produces a shared library for bindings that load one, and with
+`GLVISKIT_BUILD_STATIC_BUNDLE` a single archive holding glviskit, Dear ImGui and
+SDL3 for the ones that link statically. The Python wheels link the archive, so
+they carry no extra shared library.
+
+macOS targets need `MACOS_SDK` pointing at a macOS SDK. The Windows DLL holds
+its C++ runtime statically and imports only UCRT, so MSVC built programs can
+call it; `tools/gen_import_lib.sh` produces an MSVC `.lib` for it.
 
 ## Quick start
 
@@ -111,19 +144,15 @@ The Python package targets Python 3.8+ on Linux, macOS, and Windows.
 
 ## Build the Python package
 
-From the repository root:
+The extension links a prebuilt `glviskit_c` bundle rather than compiling the C++
+library, so build that first and point `GLVISKIT_LIB_DIR` at it:
 
 ```bash
-python -m pip install .
+GLVISKIT_LIB_DIR=$PWD/build/x86_64-unknown-linux-gnu python -m pip install .
 ```
 
-For editable development:
-
-```bash
-python -m pip install -e .
-```
-
-That builds the extension with scikit-build and installs the `glviskit` module.
+`docker/build-wheels.sh` does this for every target. Building a wheel needs only
+a compiler and Cython; it does not use CMake.
 
 ## Minimal C++ example
 

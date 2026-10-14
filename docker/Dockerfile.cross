@@ -1,0 +1,31 @@
+# Cross-build environment for the targets that cannot be built natively here:
+# Windows and macOS, both with zig. Every linux target builds in its own
+# manylinux or musllinux image instead.
+FROM debian:bookworm-slim
+
+ARG ZIG_VERSION=0.16.0
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl xz-utils git cmake ninja-build python3 pkg-config llvm \
+    && rm -rf /var/lib/apt/lists/*
+
+# cmake looks for the Apple spellings when targeting Darwin
+RUN ln -s "$(command -v llvm-install-name-tool-14)" /usr/local/bin/install_name_tool \
+    && ln -s "$(command -v llvm-otool-14)" /usr/local/bin/otool
+
+RUN curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" \
+        -o /tmp/zig.tar.xz \
+    && mkdir -p /opt/zig \
+    && tar -C /opt/zig --strip-components=1 -xf /tmp/zig.tar.xz \
+    && ln -s /opt/zig/zig /usr/local/bin/zig \
+    && rm /tmp/zig.tar.xz
+
+# One driver interpreter per supported version, so cross-built wheels carry the
+# right tags, plus the macOS headers those builds compile against.
+COPY versions.txt /tmp/versions.txt
+COPY fetch-python.sh /tmp/fetch-python.sh
+RUN sh /tmp/fetch-python.sh && rm -f /tmp/fetch-python.sh /tmp/versions.txt
+
+WORKDIR /src
