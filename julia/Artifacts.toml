@@ -1,60 +1,67 @@
 [[glviskit_c]]
 arch = "x86_64"
-git-tree-sha1 = "b5b23f3664db198fe88cdba3ce51d3999de3b34d"
+git-tree-sha1 = "e98f013b07147ae1570b90560af14922492f7e81"
 libc = "glibc"
 os = "linux"
 
     [[glviskit_c.download]]
-    sha256 = "2fea79354367ef7f6e714f1879d21e856a9056106a4edbf0db4a256861c7b3c0"
-    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.3/glviskit_c-x86_64-linux-gnu.tar.gz"
+    sha256 = "28761eaac2734636d01e7884a467355539a7b5091be1bed01c4e0cd3ee742571"
+    size = 2671204
+    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.4/glviskit_c-x86_64-linux-gnu.tar.gz"
 [[glviskit_c]]
 arch = "aarch64"
-git-tree-sha1 = "6b8aceb073844af1ff18c8ddc5beea014e6ce6e0"
+git-tree-sha1 = "a7d7b967ca6d686f49c025e9ad456fc0b2e371e3"
 libc = "glibc"
 os = "linux"
 
     [[glviskit_c.download]]
-    sha256 = "47de95f75b30266a94af0b1e74bc2347a5812a56191f1f7299b9701ce367a3f9"
-    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.3/glviskit_c-aarch64-linux-gnu.tar.gz"
+    sha256 = "209ec4efaa055bcbfb7b9da6782c981a7a39f2740044862828f752e814d88757"
+    size = 2541014
+    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.4/glviskit_c-aarch64-linux-gnu.tar.gz"
 [[glviskit_c]]
 arch = "x86_64"
-git-tree-sha1 = "4107ac09e33dc571af642f59961044db68fedcbb"
+git-tree-sha1 = "22718145869a6062a34c36eb8c336236ad024492"
 libc = "musl"
 os = "linux"
 
     [[glviskit_c.download]]
-    sha256 = "a9242f14171f5f803daa6588fadeadeae4b8d9a4885473f5a9348a93014446d6"
-    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.3/glviskit_c-x86_64-linux-musl.tar.gz"
+    sha256 = "6fd5eef0c33ea23009daa57abd70e8cbe1a13b12be19a9bce133fcbd735dbe53"
+    size = 2429847
+    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.4/glviskit_c-x86_64-linux-musl.tar.gz"
 [[glviskit_c]]
 arch = "aarch64"
-git-tree-sha1 = "afa6ad53bacef8d5a76feff29317caa957e5b4d1"
+git-tree-sha1 = "fd0cbcf6cb04df59f6604356cc3a62207a6b72d1"
 libc = "musl"
 os = "linux"
 
     [[glviskit_c.download]]
-    sha256 = "5d01b4821bb63eff0b33953b034b913ac0308412916b5f0f50599dcdc106dd76"
-    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.3/glviskit_c-aarch64-linux-musl.tar.gz"
+    sha256 = "03dfc431f70a37438e91feb72d1b262a025fda12672915d742c2e9a4c0bafc23"
+    size = 2309944
+    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.4/glviskit_c-aarch64-linux-musl.tar.gz"
 [[glviskit_c]]
 arch = "x86_64"
-git-tree-sha1 = "760298a1984aefa54a0aba7702f34441c18a9a86"
+git-tree-sha1 = "710f05bf5b4f2c00d007b09af1ec4ef3f5a7d85c"
 os = "macos"
 
     [[glviskit_c.download]]
-    sha256 = "4aca62e87fc0e0a2493dafc8ba4b3f185515cc48b99d4bfecd6d9ed414d4c3b7"
-    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.3/glviskit_c-x86_64-apple-darwin.tar.gz"
+    sha256 = "1b0343d936da0f53432c1a6af85baf562963db78d8f1b83a765810bd2168218e"
+    size = 1646903
+    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.4/glviskit_c-x86_64-apple-darwin.tar.gz"
 [[glviskit_c]]
 arch = "aarch64"
-git-tree-sha1 = "5ae1bae0b0dce94690d46c2fcc0da40f8f594641"
+git-tree-sha1 = "61a3f598b6cda5c40de2a07549c33a91cde06536"
 os = "macos"
 
     [[glviskit_c.download]]
-    sha256 = "f683e887358010f6fdc73c7844941d0cf86fbfb9d32049d4b46e55374e8c073e"
-    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.3/glviskit_c-aarch64-apple-darwin.tar.gz"
+    sha256 = "60ac431726c8c6d51b34ca712a5b9345622da4390c048a2e86883f1e45fd3c58"
+    size = 1459279
+    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.4/glviskit_c-aarch64-apple-darwin.tar.gz"
 [[glviskit_c]]
 arch = "x86_64"
-git-tree-sha1 = "8e8260bf0a71bab37db77c255e221a24c16b9760"
+git-tree-sha1 = "eb2a954d80eabd3cf09b0f13af116625079f766a"
 os = "windows"
 
     [[glviskit_c.download]]
-    sha256 = "17a9ce6418713b66cdfb22bec742a286b7259b950e92df9e57203d545501a690"
-    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.3/glviskit_c-x86_64-w64-mingw32.tar.gz"
+    sha256 = "5eb3d85e689330abde30f9f7f942a8ce5727b653efd5383d91ecee1927609b38"
+    size = 1502503
+    url = "https://github.com/shadymeowy/glviskit/releases/download/v0.1.4/glviskit_c-x86_64-w64-mingw32.tar.gz"
