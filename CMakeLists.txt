@@ -24,6 +24,12 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 # possible gl backends
 set(GLVISKIT_GL_TYPE "AUTO" CACHE STRING "Type of OpenGL backend to use (AUTO, GLAD_GL, GLAD_GLES2, NATIVE_GL, NATIVE_GLES2, NONE)")
 
+# statically link the C/C++ runtime into glviskit_c for redistributable binaries
+option(GLVISKIT_STATIC_RUNTIME "Statically link the C/C++ runtime into glviskit_c" OFF)
+if(GLVISKIT_STATIC_RUNTIME AND MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 # also emit a single static archive holding glviskit, Dear ImGui and SDL3
 option(GLVISKIT_BUILD_STATIC_BUNDLE "Build a bundled static glviskit_c archive" OFF)
 
@@ -95,6 +101,18 @@ set_target_properties(glviskit_c PROPERTIES
     VISIBILITY_INLINES_HIDDEN ON
 )
 
+# export only the glv_* C API, also from the statically linked runtime
+if(APPLE)
+    target_link_options(glviskit_c PRIVATE
+        "LINKER:-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/cmake/glviskit_c.exports")
+elseif(UNIX)
+    target_link_options(glviskit_c PRIVATE "LINKER:--exclude-libs,ALL")
+endif()
+
+if(GLVISKIT_STATIC_RUNTIME AND NOT MSVC AND NOT APPLE)
+    target_link_options(glviskit_c PRIVATE -static-libstdc++ -static-libgcc)
+endif()
+
 if(GLVISKIT_BUILD_STATIC_BUNDLE)
     add_library(glviskit_c_static STATIC
         src/c_api.cpp
@@ -123,15 +141,10 @@ if(GLVISKIT_BUILD_STATIC_BUNDLE)
         list(APPEND GLVISKIT_BUNDLE_INPUTS $<TARGET_FILE:SDL3::SDL3-static>)
     endif()
 
-    set(GLVISKIT_ARCHIVER "${CMAKE_AR}")
-    if(NOT GLVISKIT_ARCHIVER AND MSVC)
-        find_program(GLVISKIT_MSVC_LIB NAMES lib)
-        set(GLVISKIT_ARCHIVER "${GLVISKIT_MSVC_LIB}")
-    endif()
-    find_program(GLVISKIT_LIBTOOL NAMES libtool)
-
     if(MSVC)
         set(GLVISKIT_BUNDLE_MODE "MSVC")
+    elseif(APPLE)
+        set(GLVISKIT_BUNDLE_MODE "LIBTOOL")
     else()
         set(GLVISKIT_BUNDLE_MODE "AR")
     endif()
@@ -139,8 +152,7 @@ if(GLVISKIT_BUILD_STATIC_BUNDLE)
     add_custom_command(TARGET glviskit_c_static POST_BUILD
         COMMAND "${CMAKE_COMMAND}"
             "-DMODE=${GLVISKIT_BUNDLE_MODE}"
-            "-DAR=${GLVISKIT_ARCHIVER}"
-            "-DLIBTOOL=${GLVISKIT_LIBTOOL}"
+            "-DAR=${CMAKE_AR}"
             "-DOUT=${GLVISKIT_BUNDLE_FILE}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BundleStatic.cmake"
             -- ${GLVISKIT_BUNDLE_INPUTS}

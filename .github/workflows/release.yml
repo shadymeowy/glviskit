@@ -1,0 +1,131 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach binaries to (empty = run artifacts only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  library:
+    name: library ${{ matrix.triplet }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, triplet: x86_64-linux-gnu, image: quay.io/pypa/manylinux_2_28_x86_64 }
+          - { os: ubuntu-24.04-arm, triplet: aarch64-linux-gnu, image: quay.io/pypa/manylinux_2_28_aarch64 }
+          - { os: ubuntu-24.04, triplet: x86_64-linux-musl, image: quay.io/pypa/musllinux_1_2_x86_64 }
+          - { os: ubuntu-24.04-arm, triplet: aarch64-linux-musl, image: quay.io/pypa/musllinux_1_2_aarch64 }
+          - { os: macos-14, triplet: aarch64-apple-darwin, arch: arm64, osx: "11.0" }
+          - { os: macos-14, triplet: x86_64-apple-darwin, arch: x86_64, osx: "10.13" }
+          - { os: windows-2022, triplet: x86_64-w64-mingw32 }
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD":/src -w /src ${{ matrix.image }} tools/build-linux.sh build
+          echo "LIB=build/libglviskit_c.so" >> "$GITHUB_ENV"
+          echo "BUNDLE=build/libglviskit_c_bundle.a" >> "$GITHUB_ENV"
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGLVISKIT_BUILD_STATIC_BUNDLE=ON \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ matrix.osx }}
+          cmake --build build --target glviskit_c glviskit_c_static -j
+          echo "LIB=build/libglviskit_c.dylib" >> "$GITHUB_ENV"
+          echo "BUNDLE=build/libglviskit_c_bundle.a" >> "$GITHUB_ENV"
+
+      # the DLL carries its own runtime, the bundle must match the /MD python extensions
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cmake -S . -B build-dll -DGLVISKIT_STATIC_RUNTIME=ON
+          cmake --build build-dll --config Release --target glviskit_c -j
+          cmake -S . -B build -DGLVISKIT_BUILD_STATIC_BUNDLE=ON
+          cmake --build build --config Release --target glviskit_c_static -j
+          echo "LIB=build-dll/Release/glviskit_c.dll" >> "$GITHUB_ENV"
+          echo "BUNDLE=build/glviskit_c_bundle.lib" >> "$GITHUB_ENV"
+
+      - name: Package
+        shell: bash
+        run: |
+          tar -C "$(dirname "$LIB")" -czf "glviskit_c-${{ matrix.triplet }}.tar.gz" "$(basename "$LIB")"
+          mkdir prebuilt && cp "$BUNDLE" prebuilt/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: glviskit_c-${{ matrix.triplet }}
+          path: glviskit_c-${{ matrix.triplet }}.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle-${{ matrix.triplet }}
+          path: prebuilt/
+
+  wheels:
+    name: wheels ${{ matrix.triplet }}
+    needs: library
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, triplet: x86_64-linux-gnu, archs: x86_64, skip: "*musllinux*" }
+          - { os: ubuntu-24.04-arm, triplet: aarch64-linux-gnu, archs: aarch64, skip: "*musllinux*" }
+          - { os: ubuntu-24.04, triplet: x86_64-linux-musl, archs: x86_64, skip: "*manylinux*" }
+          - { os: ubuntu-24.04-arm, triplet: aarch64-linux-musl, archs: aarch64, skip: "*manylinux*" }
+          - { os: macos-14, triplet: aarch64-apple-darwin, archs: arm64, osx: "11.0" }
+          - { os: macos-14, triplet: x86_64-apple-darwin, archs: x86_64, osx: "10.13" }
+          - { os: windows-2022, triplet: x86_64-w64-mingw32, archs: AMD64 }
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundle-${{ matrix.triplet }}
+          path: prebuilt
+
+      - uses: pypa/cibuildwheel@v4.3.1
+        env:
+          CIBW_ARCHS: ${{ matrix.archs }}
+          CIBW_SKIP: ${{ matrix.skip }}
+          CIBW_ENVIRONMENT: GLVISKIT_LIB_DIR=prebuilt
+          CIBW_ENVIRONMENT_MACOS: GLVISKIT_LIB_DIR=prebuilt MACOSX_DEPLOYMENT_TARGET=${{ matrix.osx }}
+        with:
+          output-dir: wheelhouse
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.triplet }}
+          path: wheelhouse/*.whl
+
+  release:
+    if: inputs.tag != ''
+    needs: [library, wheels]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{glviskit_c,wheels}-*"
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.tag }}
+          files: |
+            dist/*.tar.gz
+            dist/*.whl

@@ -267,6 +267,9 @@ __marimo__/
 .streamlit/secrets.toml
 build_wasm/
 
-# cross-build sysroots, wheel staging and cython output
+# wheel staging and cython output
 wheelhouse*/
 python/src/*.cpp
+
+# prebuilt glviskit_c bundles for the wheels
+prebuilt/
