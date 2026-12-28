@@ -9,8 +9,10 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "cursor.hpp"
 #include "mesh.hpp"
 #include "path.hpp"
 #include "render_state.hpp"
@@ -79,7 +81,7 @@ class RenderList {
         auto &vbo = render_state_->point_buffer_.VBO();
         auto &ebo = render_state_->point_buffer_.EBO();
 
-        size_t index = vbo.Size();
+        size_t index = vbo.Head();
         vbo.Append({.position = position, .color = color, .size = size});
         ebo.Append(index);
     }
@@ -93,7 +95,7 @@ class RenderList {
     void Circle(glm::vec3 circle, glm::vec4 color, float size) {
         auto &vbo = render_state_->circle_buffer_.VBO();
         auto &ebo = render_state_->circle_buffer_.EBO();
-        size_t index = vbo.Size();
+        size_t index = vbo.Head();
         auto s = size;
         // four vertices
         vbo.Append({.circle = circle, .position = {-s, -s, 0}, .color = color});
@@ -119,7 +121,7 @@ class RenderList {
                 float size, int overlay = 0) {
         auto &vbo = render_state_->symbol_buffer_.VBO();
         auto &ebo = render_state_->symbol_buffer_.EBO();
-        size_t index = vbo.Size();
+        size_t index = vbo.Head();
         auto fidx = static_cast<float>(idx);
 
         auto ov = static_cast<float>(overlay);
@@ -284,7 +286,7 @@ class RenderList {
 
         auto &vbo = render_state_->mesh_buffer_.VBO();
         auto &ebo = render_state_->mesh_buffer_.EBO();
-        const size_t base = vbo.Size();
+        const size_t base = vbo.Head();
 
         for (const auto &vertex : vertices) {
             vbo.Append({.position = vertex, .color = state.color});
@@ -308,7 +310,7 @@ class RenderList {
 
         auto &vbo = render_state_->mesh_buffer_.VBO();
         auto &ebo = render_state_->mesh_buffer_.EBO();
-        const size_t base = vbo.Size();
+        const size_t base = vbo.Head();
 
         for (size_t i = 0; i < vertices.size(); ++i) {
             vbo.Append({.position = vertices[i], .color = colors[i]});
@@ -423,6 +425,39 @@ class RenderList {
         }
     }
 
+    // current position, cursors taken before and after some draw calls delimit
+    // what they have drawn
+    [[nodiscard]] auto GetCursor() const -> Cursor {
+        return render_state_->GetCursor();
+    }
+
+    // until EndReplace, draw over the range between two cursors instead of
+    // appending, drawing more than what fits in the range throws
+    // EndReplace is needed also after an exception, see Replace
+    void BeginReplace(const Cursor &begin, const Cursor &end) {
+        render_state_->BeginReplace(begin, end);
+        state_outside = state;
+    }
+
+    // erases what is left in the range and restores color and size
+    void EndReplace() {
+        render_state_->EndReplace();
+        state = state_outside;
+    }
+
+    // replace the range between two cursors with what f draws
+    template <typename F>
+    void Replace(const Cursor &begin, const Cursor &end, F &&f) {
+        BeginReplace(begin, end);
+        try {
+            std::forward<F>(f)();
+        } catch (...) {
+            EndReplace();
+            throw;
+        }
+        EndReplace();
+    }
+
     void SaveInstances() { render_state_->SaveInstances(); }
     void RestoreInstances() { render_state_->RestoreInstances(); }
     void ClearInstances() { render_state_->ClearInstances(); }
@@ -447,6 +482,9 @@ class RenderList {
     // current and saved drawing state
     State state{};
     State state_saved{};
+
+    // drawing state to continue with after replacing
+    State state_outside{};
 
     static void CheckIndices(std::span<const glm::uvec3> indices,
                              size_t vertex_count) {

@@ -11,11 +11,14 @@ namespace glviskit {
 class Mesh {
    public:
     explicit Mesh(std::shared_ptr<RenderState> render_state)
-        : render_state{std::move(render_state)} {}
+        : render_state{std::move(render_state)},
+          scope{this->render_state->scope_} {}
 
     auto Vertex(glm::vec3 position, glm::vec4 color) -> size_t {
+        render_state->CheckScope(scope);
+
         auto &vbo = render_state->mesh_buffer_.VBO();
-        const size_t index = vbo.Size();
+        const size_t index = vbo.Head();
         vbo.Append({.position = position, .color = color});
         state.vertex_mapping.push_back(static_cast<GLuint>(index));
         return state.vertex_mapping.size() - 1;
@@ -26,6 +29,8 @@ class Mesh {
     }
 
     void Triangle(size_t i0, size_t i1, size_t i2) {
+        render_state->CheckScope(scope);
+
         // look up all first, so a bad index does not leave a partial triangle
         const GLuint v0 = state.vertex_mapping.at(i0);
         const GLuint v1 = state.vertex_mapping.at(i1);
@@ -50,6 +55,8 @@ class Mesh {
     };
 
     std::shared_ptr<RenderState> render_state;
+    // replace scope the mesh was created in
+    size_t scope;
     State state{};
     glm::vec4 color_saved_{1.0F};
     size_t saved_size_ = 0;

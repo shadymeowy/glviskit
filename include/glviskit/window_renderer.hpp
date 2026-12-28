@@ -137,6 +137,16 @@ class WindowRenderer {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthFunc(GL_LESS);
 
+        // skip the indices left unused by replaced primitives
+#if defined(GLVISKIT_GL33)
+        glEnable(GL_PRIMITIVE_RESTART);
+        glPrimitiveRestartIndex(restart_index);
+#elif !defined(__EMSCRIPTEN__)
+        glEnable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+#else
+        // always enabled in WebGL 2
+#endif
+
         initialized_ = true;
     }
 

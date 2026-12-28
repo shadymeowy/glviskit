@@ -12,10 +12,13 @@ namespace glviskit {
 class Path {
    public:
     explicit Path(std::shared_ptr<RenderState> render_state)
-        : render_state{std::move(render_state)} {}
+        : render_state{std::move(render_state)},
+          scope{this->render_state->scope_} {}
 
     // Efficient way to draw connected lines
     void LineTo(glm::vec3 position, glm::vec4 color, float size) {
+        render_state->CheckScope(scope);
+
         if (state.line_counter == 0) {
             // first point just initializes the current contour state
             state.line_prev = position;
@@ -45,6 +48,8 @@ class Path {
     }
 
     void Close() {
+        render_state->CheckScope(scope);
+
         if (state.line_counter < 2) {
             LineEnd();
             return;
@@ -76,7 +81,7 @@ class Path {
         auto &vbo = render_state->line_buffer_.VBO();
         auto &ebo = render_state->line_buffer_.EBO();
 
-        const size_t index_current = vbo.Size();
+        const size_t index_current = vbo.Head();
         auto direction = position - state.line_prev;
 
         vbo.Append({.position = state.line_prev,
@@ -144,6 +149,9 @@ class Path {
 
     // associated render state
     std::shared_ptr<RenderState> render_state;
+
+    // replace scope the path was created in
+    size_t scope;
 
     // current drawing state
     State state{};

@@ -6,6 +6,7 @@
 #include "controller/first_person_controller.hpp"
 #include "controller/null_controller.hpp"
 #include "controller/spherical_controller.hpp"
+#include "cursor.hpp"
 #include "mesh.hpp"
 #include "render_list.hpp"
 #include "sdl/manager.hpp"

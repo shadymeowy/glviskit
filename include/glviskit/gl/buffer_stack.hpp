@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
+#include <map>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -15,11 +18,42 @@ class BufferStack {
    public:
     explicit BufferStack(size_t capacity = 4) : buffer{capacity} {}
 
-    void Append(const T &element) { elements.push_back(element); }
+    // add an element at the head, which is the end unless replacing
+    void Append(const T &element) {
+        if (!replacing) {
+            elements.push_back(element);
+            return;
+        }
+
+        if (head == replace_end) {
+            throw std::length_error("Replacement does not fit in the range");
+        }
+        elements[head++] = element;
+    }
+
+    // redirect the head to overwrite the elements in [begin, end)
+    void BeginReplace(size_t begin, size_t end) {
+        replacing = true;
+        head = begin;
+        replace_begin = begin;
+        replace_end = end;
+    }
+
+    // overwrite the rest of the range being replaced
+    void FillReplace(const T &element) {
+        std::fill(elements.begin() + head, elements.begin() + replace_end,
+                  element);
+        head = replace_end;
+    }
+
+    void EndReplace() {
+        replacing = false;
+        MarkDirty(replace_begin, head);
+    }
 
     auto Sync() -> bool {
         // check is there anything to sync
-        if (size == elements.size()) {
+        if (size == elements.size() && dirty.empty()) {
             return false;
         }
 
@@ -48,37 +82,16 @@ class BufferStack {
             reallocated = true;
         }
 
-        // map the rest of the buffer and copy new data
         buffer.Bind();
 
-#if defined(__EMSCRIPTEN__)
-        // slower emscripten compatible but slower
-        // orphan the buffer if we are writing the whole buffer
-        if (size == 0) {
-            glBufferData(TYPE, buffer.Size() * sizeof(T), nullptr,
-                         GL_STREAM_DRAW);
+        // upload replaced elements, the ones past size are uploaded below
+        for (const auto &[begin, end] : dirty) {
+            Upload(begin, (std::min)(end, size));
         }
+        dirty.clear();
 
-        glBufferSubData(TYPE, size * sizeof(T),
-                        (elements.size() - size) * sizeof(T),
-                        elements.data() + size);
-
-#else
-        // fast but not emscripten compatible
-        GLbitfield flags = GL_MAP_WRITE_BIT;
-        // invalidate if we are writing the whole buffer
-        if (size == 0) {
-            flags |= GL_MAP_INVALIDATE_BUFFER_BIT;
-        } else {
-            flags |= GL_MAP_INVALIDATE_RANGE_BIT;
-        }
-        void *ptr =
-            glMapBufferRange(TYPE, size * sizeof(T),
-                             (elements.size() - size) * sizeof(T), flags);
-        std::copy(elements.data() + size, elements.data() + elements.size(),
-                  static_cast<T *>(ptr));
-        glUnmapBuffer(TYPE);
-#endif
+        // upload new elements
+        Upload(size, elements.size());
 
         buffer.Unbind();
 
@@ -96,6 +109,7 @@ class BufferStack {
 
     void Clear() {
         elements.clear();
+        dirty.clear();
         size = 0;
         // the saved elements are gone too
         restore_point = 0;
@@ -107,13 +121,80 @@ class BufferStack {
 
     [[nodiscard]] auto Capacity() const -> size_t { return buffer.Size(); }
     [[nodiscard]] auto Size() const -> size_t { return elements.size(); }
+    [[nodiscard]] auto RestorePoint() const -> size_t { return restore_point; }
+
+    // position of the next appended element
+    [[nodiscard]] auto Head() const -> size_t {
+        return replacing ? head : elements.size();
+    }
 
    private:
     size_t size{};
     size_t restore_point{};
     std::vector<T> elements;
 
+    // range being replaced
+    bool replacing = false;
+    size_t head{};
+    size_t replace_begin{};
+    size_t replace_end{};
+
+    // replaced but not yet uploaded ranges, disjoint and keyed by their begin
+    std::map<size_t, size_t> dirty;
+
     BufferObject<T, TYPE> buffer;
+
+    void MarkDirty(size_t begin, size_t end) {
+        if (begin == end) {
+            return;
+        }
+
+        // merge with all ranges it overlaps or touches
+        auto it = dirty.upper_bound(begin);
+        if (it != dirty.begin() && std::prev(it)->second >= begin) {
+            --it;
+        }
+        while (it != dirty.end() && it->first <= end) {
+            begin = (std::min)(begin, it->first);
+            end = (std::max)(end, it->second);
+            it = dirty.erase(it);
+        }
+        dirty.emplace(begin, end);
+    }
+
+    // copy elements in [begin, end) to the bound buffer
+    void Upload(size_t begin, size_t end) {
+        if (begin >= end) {
+            return;
+        }
+
+#if defined(__EMSCRIPTEN__)
+        // slower emscripten compatible but slower
+        // orphan the buffer if we are writing the whole buffer
+        if (size == 0) {
+            glBufferData(TYPE, buffer.Size() * sizeof(T), nullptr,
+                         GL_STREAM_DRAW);
+        }
+
+        glBufferSubData(TYPE, begin * sizeof(T), (end - begin) * sizeof(T),
+                        elements.data() + begin);
+
+#else
+        // fast but not emscripten compatible
+        GLbitfield flags = GL_MAP_WRITE_BIT;
+        // invalidate if we are writing the whole buffer
+        if (size == 0) {
+            flags |= GL_MAP_INVALIDATE_BUFFER_BIT;
+        } else {
+            flags |= GL_MAP_INVALIDATE_RANGE_BIT;
+        }
+        void *ptr = glMapBufferRange(TYPE, begin * sizeof(T),
+                                     (end - begin) * sizeof(T), flags);
+        std::copy(elements.data() + begin, elements.data() + end,
+                  static_cast<T *>(ptr));
+        glUnmapBuffer(TYPE);
+#endif
+    }
 };
 
 }  // namespace glviskit

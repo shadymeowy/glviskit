@@ -40,6 +40,7 @@ A few details that matter for visualization workloads:
 - paths are efficient enough for dynamic line strips and trajectories
 - triangle meshes can be appended directly from vertex and index arrays
 - render lists can save and restore drawing state and stored geometry without rebuilding buffers
+- anything drawn before can be replaced in place using cursors, uploading only what changed
 - paths keep their own state and geometry over time instead of being limited to a single frame
 - primitives can be interleaved without breaking rendering order because shared buffers are stitched together through index-buffer layout
 
@@ -228,6 +229,7 @@ At the core, the API is built around:
 - instancing with `add_instance(...)`
 - state save and restore with `save()` and `restore()`
 - instance stack save and restore with `save_instances()` and `restore_instances()`
+- replacing already drawn primitives with `cursor()` and `replace(begin, end)`
 
 A `triangles(vertices, indices)` call appends indexed triangle geometry using the current drawing color, and a `mesh_begin()` object lets you build the same kind of geometry incrementally with mesh-local vertex indices.
 
@@ -351,10 +353,56 @@ State and geometry control:
 - `SaveInstances()` and `RestoreInstances()`
 - `ClearInstances()`
 - `SetEnabled(...)` and `IsEnabled()`
+- `GetCursor()`, `Replace(begin, end, draw)`, `BeginReplace(begin, end)` and `EndReplace()`
 
 Triangle geometry uses the same retained model as the rest of the API through `Triangles(vertices, indices)` and `Triangles(vertices, indices, colors)`. `Mesh` is obtained through the `MeshBegin()` builder, which lets you construct the same kind of geometry incrementally with mesh-local vertex indices.
 
 `Save()` and `Restore()` preserve both drawing state and stored geometry. That makes it practical to keep a stable base scene, append temporary geometry, and then restore back to the saved state without rebuilding what you kept. `Clear()` also drops the saved state, so a later `Restore()` gives an empty list. `ClearInstances()` does the same for `SaveInstances()`.
+
+### Cursors
+
+A `Cursor` marks the current position of a render list. Two cursors delimit everything drawn between them, and that range can be drawn over later without touching the rest of the list:
+
+```cpp
+auto begin = render_list->GetCursor();
+render_list->Text("speed: 10", anchor, offset);
+render_list->Line(from, to);
+auto end = render_list->GetCursor();
+
+// later
+render_list->Replace(begin, end, [&] {
+    render_list->Text("speed: 9", anchor, offset);
+    render_list->Line(from, to_new);
+});
+```
+
+In Python the same is a context manager, and in Julia a `do` block:
+
+```python
+with render_list.replace(begin, end):
+    render_list.text("speed: 9", anchor, offset)
+    render_list.line(from_, to_new)
+```
+
+```julia
+replace!(render_list, cursor_begin, cursor_end) do
+    text!(render_list, "speed: 9", anchor, offset)
+    line!(render_list, from, to_new)
+end
+```
+
+All drawing calls work while replacing. The replaced primitives keep their place in the drawing order, and only the changed ranges are uploaded. This is useful for many small objects when a few of them change at a time. If most of a list changes every frame, clearing and drawing it again is faster. For a few large objects, separate render lists are simpler and can also grow.
+
+- A range has a fixed capacity for each kind of primitive, counted in vertices and indices. Drawing more than what fits is an error, and drawing less erases the rest, so an empty replacement erases the whole range. The capacity stays, so the range can be filled again later. To reserve room, first draw the largest content, for example the longest text.
+- Cursors are plain values. Consecutive objects can share them, so `N` objects need `N + 1` cursors.
+- `Color(...)` and `Size(...)` set while replacing are reverted at the end.
+- `Path` and `Mesh` objects can only draw in the replacement they were created in, or outside of any if they were created outside. Take cursors where no path or mesh is continued later, otherwise the continuation is still connected to what was replaced.
+- Replacing a range invalidates the cursors strictly between its two ends. New ones can be taken while replacing, to divide the range again. `Restore()` and `Clear()` invalidate the cursors past the point they go back to. Using an invalid cursor is either an error or replaces the wrong primitives.
+- `Restore()` does not undo replacements made before the save point. A range cannot cross the save point, and `Save()`, `Restore()` and `Clear()` are not allowed while replacing.
+- Finish replacing before rendering, otherwise a partly replaced range can be shown.
+- Instances are not part of a range.
+
+`BeginReplace(begin, end)` and `EndReplace()` do the same without a scope, also in C and Python. `EndReplace()` is then needed also after an error.
 
 ### Python API
 
