@@ -3,19 +3,24 @@ module GLViskit
 using Libdl, Artifacts
 
 function _resolve_library()
-    deps = joinpath(@__DIR__, "..", "deps", "deps.jl")
+    root = dirname(@__DIR__)
+    deps = joinpath(root, "deps", "deps.jl")
+
+    # precompile again when build_local.jl writes deps.jl, a missing path cannot be tracked
+    include_dependency(isdir(dirname(deps)) ? dirname(deps) : root)
+
     if isfile(deps)
         path = include(deps)
         path isa AbstractString && isfile(path) && return path
     end
 
-    toml = joinpath(dirname(@__DIR__), "Artifacts.toml")
+    toml = joinpath(root, "Artifacts.toml")
     if isfile(toml)
         hash = artifact_hash("glviskit_c", toml)
         if hash !== nothing && artifact_exists(hash)
-            for (root, _, files) in walkdir(artifact_path(hash)), f in files
+            for (dir, _, files) in walkdir(artifact_path(hash)), f in files
                 if occursin("glviskit_c", f) && endswith(f, "." * Libdl.dlext)
-                    return joinpath(root, f)
+                    return joinpath(dir, f)
                 end
             end
         end
