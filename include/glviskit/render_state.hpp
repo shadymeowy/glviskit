@@ -33,6 +33,18 @@ class RenderState {
     // allow skipping rendering
     bool enabled_ = true;
 
+    // upload the shared instance buffer, must be called before rendering
+    void SyncInstances() {
+        if (vbo_inst.Sync()) {
+            // VAOs of every primitive refer to the old buffer object
+            line_buffer_.InvalidateVAOs();
+            point_buffer_.InvalidateVAOs();
+            circle_buffer_.InvalidateVAOs();
+            mesh_buffer_.InvalidateVAOs();
+            symbol_buffer_.InvalidateVAOs();
+        }
+    }
+
     void Save() {
         line_buffer_.Save();
         point_buffer_.Save();

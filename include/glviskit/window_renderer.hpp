@@ -43,6 +43,13 @@ class WindowRenderer {
         // set viewport
         glViewport(0, 0, _width, _height);
 
+        // sync instance buffers shared by all primitives
+        for (auto &buf : buffers) {
+            if (buf->enabled_) {
+                buf->SyncInstances();
+            }
+        }
+
         // opaque objects first
         glDisable(GL_BLEND);
         glDepthMask(GL_TRUE);

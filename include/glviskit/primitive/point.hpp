@@ -126,6 +126,13 @@ class Buffer {
         ebo.Clear();
     }
 
+    void InvalidateVAOs() {
+        // mark all VAOs as needing reconfiguration
+        for (auto &entry : vao_configured) {
+            entry.second = false;
+        }
+    }
+
     auto VBO() -> auto & { return vbo; }
     auto EBO() -> auto & { return ebo; }
 
@@ -182,9 +189,7 @@ class Buffer {
         // sync all buffers
         bool re_vbo = vbo.Sync();
         bool re_ebo = ebo.Sync();
-        bool re_vbo_inst = vbo_inst.Sync();
-        bool reallocated = re_vbo || re_ebo || re_vbo_inst;
-        return reallocated;
+        return re_vbo || re_ebo;
     }
 
     void EnsureVAO(GLuint ctx_id) {
@@ -192,13 +197,6 @@ class Buffer {
         if (!vaos.contains(ctx_id)) {
             vaos.emplace(ctx_id, VAO{});
             vao_configured.emplace(ctx_id, false);
-        }
-    }
-
-    void InvalidateVAOs() {
-        // mark all VAOs as needing reconfiguration
-        for (auto &entry : vao_configured) {
-            entry.second = false;
         }
     }
 };

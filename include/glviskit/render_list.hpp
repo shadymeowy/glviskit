@@ -7,6 +7,7 @@
 #include <glm/gtc/quaternion.hpp>
 #include <memory>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -279,6 +280,8 @@ class RenderList {
 
     void Triangles(std::span<const glm::vec3> vertices,
                    std::span<const glm::uvec3> indices) {
+        CheckIndices(indices, vertices.size());
+
         auto &vbo = render_state_->mesh_buffer_.VBO();
         auto &ebo = render_state_->mesh_buffer_.EBO();
         const size_t base = vbo.Size();
@@ -297,6 +300,12 @@ class RenderList {
     void Triangles(std::span<const glm::vec3> vertices,
                    std::span<const glm::uvec3> indices,
                    std::span<const glm::vec4> colors) {
+        CheckIndices(indices, vertices.size());
+        if (colors.size() != vertices.size()) {
+            throw std::invalid_argument(
+                "Triangles expects one color per vertex");
+        }
+
         auto &vbo = render_state_->mesh_buffer_.VBO();
         auto &ebo = render_state_->mesh_buffer_.EBO();
         const size_t base = vbo.Size();
@@ -396,8 +405,9 @@ class RenderList {
         // clear render state
         render_state_->Clear();
 
-        // clear current drawing state
+        // clear current and saved drawing state
         state = State{};
+        state_saved = State{};
 
         // clear all paths if in use
         for (auto &i : paths_) {
@@ -437,6 +447,16 @@ class RenderList {
     // current and saved drawing state
     State state{};
     State state_saved{};
+
+    static void CheckIndices(std::span<const glm::uvec3> indices,
+                             size_t vertex_count) {
+        for (const auto &triangle : indices) {
+            if (std::max({triangle.x, triangle.y, triangle.z}) >=
+                vertex_count) {
+                throw std::out_of_range("Triangles index out of range");
+            }
+        }
+    }
 
     // get an unused path or create a new one
     auto GetUnusedPath() -> size_t {

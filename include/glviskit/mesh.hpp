@@ -26,10 +26,15 @@ class Mesh {
     }
 
     void Triangle(size_t i0, size_t i1, size_t i2) {
+        // look up all first, so a bad index does not leave a partial triangle
+        const GLuint v0 = state.vertex_mapping.at(i0);
+        const GLuint v1 = state.vertex_mapping.at(i1);
+        const GLuint v2 = state.vertex_mapping.at(i2);
+
         auto &ebo = render_state->mesh_buffer_.EBO();
-        ebo.Append(state.vertex_mapping.at(i0));
-        ebo.Append(state.vertex_mapping.at(i1));
-        ebo.Append(state.vertex_mapping.at(i2));
+        ebo.Append(v0);
+        ebo.Append(v1);
+        ebo.Append(v2);
     }
 
     void Color(const glm::vec4 &c) { state.color = c; }
@@ -60,6 +65,8 @@ class Mesh {
     void Clear() {
         state.color = glm::vec4{1.0F};
         state.vertex_mapping.clear();
+        color_saved_ = state.color;
+        saved_size_ = 0;
     }
 
     friend class RenderList;

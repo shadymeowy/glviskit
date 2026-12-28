@@ -97,6 +97,8 @@ class BufferStack {
     void Clear() {
         elements.clear();
         size = 0;
+        // the saved elements are gone too
+        restore_point = 0;
     }
 
     [[nodiscard]] auto Get() const -> GLuint { return buffer.Get(); }

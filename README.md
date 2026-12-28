@@ -354,7 +354,7 @@ State and geometry control:
 
 Triangle geometry uses the same retained model as the rest of the API through `Triangles(vertices, indices)` and `Triangles(vertices, indices, colors)`. `Mesh` is obtained through the `MeshBegin()` builder, which lets you construct the same kind of geometry incrementally with mesh-local vertex indices.
 
-`Save()` and `Restore()` preserve both drawing state and stored geometry. That makes it practical to keep a stable base scene, append temporary geometry, and then restore back to the saved state without rebuilding what you kept.
+`Save()` and `Restore()` preserve both drawing state and stored geometry. That makes it practical to keep a stable base scene, append temporary geometry, and then restore back to the saved state without rebuilding what you kept. `Clear()` also drops the saved state, so a later `Restore()` gives an empty list. `ClearInstances()` does the same for `SaveInstances()`.
 
 ### Python API
 

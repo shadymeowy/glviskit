@@ -152,7 +152,10 @@ class Path {
     // save/restore/clear state
     void Save() { state_saved = state; }
     void Restore() { state = state_saved; }
-    void Clear() { state = State{}; }
+    void Clear() {
+        state = State{};
+        state_saved = State{};
+    }
 
     friend class RenderList;
 };
