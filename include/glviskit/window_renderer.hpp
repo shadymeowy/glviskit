@@ -132,6 +132,8 @@ class WindowRenderer {
         glDisable(GL_CULL_FACE);
 #ifdef GLVISKIT_GL33
         glEnable(GL_MULTISAMPLE);
+        // sizes are set by the shader, always the case for GLES
+        glEnable(GL_PROGRAM_POINT_SIZE);
 #endif
         glEnable(GL_DEPTH_TEST);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
