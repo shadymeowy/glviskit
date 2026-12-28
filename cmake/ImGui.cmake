@@ -28,3 +28,10 @@ if(GLVISKIT_GL_TYPE STREQUAL "GLAD_GLES2" OR
    EMSCRIPTEN)
     target_compile_definitions(glviskit_lib PUBLIC IMGUI_IMPL_OPENGL_ES3=1)
 endif()
+
+# the GLES3 backend path includes the system header, make it use glad instead
+if(GLVISKIT_GL_TYPE STREQUAL "GLAD_GLES2")
+    target_include_directories(glviskit_lib BEFORE PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/glad_gles3
+    )
+endif()
