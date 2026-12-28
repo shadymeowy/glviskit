@@ -54,6 +54,35 @@ end
             triangle!(m, 0, 1, 2)
         end
 
+        @testset "cursors" begin
+            rl2 = create_render_list()
+            add_render_list!(win, rl2)
+            draw(z) = (line!(rl2, [0, 0, z], [1, 1, z]); text!(rl2, "abc", [0, 0, z], [0, 0]))
+            a = cursor(rl2)
+            draw(0)
+            b = cursor(rl2)
+            draw(1)
+            c = cursor(rl2)
+
+            size!(rl2, 2)
+            @test replace!(() -> (size!(rl2, 5); draw(2)), rl2, a, b) === rl2
+            @test cursor(rl2) == c                                       # nothing appended
+            @test GLViskit._get_size(rl2) == 2                           # state restored
+            render()
+            @test replace!(() -> nothing, rl2, a, c) === rl2             # erase
+            render()
+            @test_throws ErrorException replace!(() -> draw(0), rl2, b, a)
+            @test_throws ErrorException replace!(rl2, a, b) do           # does not fit
+                draw(0)
+                draw(0)
+            end
+            p = path_begin(rl2)
+            @test_throws ErrorException replace!(() -> line_to!(p, [0, 0, 0]), rl2, a, b)
+            line_to!(p, [0, 0, 0])                                       # scope was closed
+            clear!(rl2)
+            @test_throws ErrorException replace!(() -> nothing, rl2, a, b)
+        end
+
         @testset "validation" begin
             @test_throws ArgumentError point!(rl, zeros(Float32, 2, 5))      # wrong rows
             @test_throws ArgumentError point!(rl, zeros(Float32, 3, 5), colors=zeros(Float32, 4, 4))

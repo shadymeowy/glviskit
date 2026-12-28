@@ -234,6 +234,9 @@ class Camera:
     @preserve_aspect_ratio.setter
     def preserve_aspect_ratio(self, arg: bool, /) -> None: ...
 
+class Cursor:
+    """Position in a render list, see `RenderList.cursor()`"""
+
 class RenderList:
     @overload
     def line(
@@ -382,6 +385,25 @@ class RenderList:
 
     def clear(self) -> None:
         """Clear all drawn geometry"""
+
+    def cursor(self) -> Cursor:
+        """Get the current position. Cursors taken before and after some draw
+        calls delimit what they have drawn"""
+
+    def begin_replace(self, begin: Cursor, end: Cursor) -> None:
+        """Draw over the range between two cursors instead of appending, until
+        `end_replace()`"""
+
+    def end_replace(self) -> None:
+        """Stop replacing, erase what is left in the range and restore color
+        and size"""
+
+    def replace(
+        self, begin: Cursor, end: Cursor
+    ) -> AbstractContextManager[RenderList]:
+        """Context manager: `with render_list.replace(begin, end):` replaces what
+        was drawn between two cursors. Drawing more than what fits raises, drawing
+        less erases the rest"""
 
     def save_instances(self) -> None:
         """Save the current instance list"""

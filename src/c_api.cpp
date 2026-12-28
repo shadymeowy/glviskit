@@ -130,6 +130,22 @@ auto Shared(glv_controller *h) -> std::shared_ptr<glviskit::BaseController> & {
     return h->ptr;
 }
 
+auto FromCursor(const glviskit::Cursor &c) -> glv_cursor {
+    return {.line = {c.line.vertex, c.line.index},
+            .point = {c.point.vertex, c.point.index},
+            .circle = {c.circle.vertex, c.circle.index},
+            .mesh = {c.mesh.vertex, c.mesh.index},
+            .symbol = {c.symbol.vertex, c.symbol.index}};
+}
+
+auto ToCursor(const glv_cursor &c) -> glviskit::Cursor {
+    return {.line = {c.line.vertex, c.line.index},
+            .point = {c.point.vertex, c.point.index},
+            .circle = {c.circle.vertex, c.circle.index},
+            .mesh = {c.mesh.vertex, c.mesh.index},
+            .symbol = {c.symbol.vertex, c.symbol.index}};
+}
+
 auto Vec3(float x, float y, float z) -> glm::vec3 { return {x, y, z}; }
 auto Vec4(float r, float g, float b, float a) -> glm::vec4 {
     return {r, g, b, a};
@@ -652,6 +668,24 @@ int glv_render_list_restore(glv_render_list *render_list) {
 
 int glv_render_list_clear(glv_render_list *render_list) {
     GLV_OK_TRY(RenderList(render_list).Clear(););
+}
+
+int glv_render_list_get_cursor(glv_render_list *render_list,
+                               glv_cursor *out_cursor) {
+    GLV_OK_TRY(Require(out_cursor, "out_cursor");
+               *out_cursor = FromCursor(RenderList(render_list).GetCursor()););
+}
+
+int glv_render_list_begin_replace(glv_render_list *render_list,
+                                  const glv_cursor *begin,
+                                  const glv_cursor *end) {
+    GLV_OK_TRY(Require(begin, "begin"); Require(end, "end");
+               RenderList(render_list)
+                   .BeginReplace(ToCursor(*begin), ToCursor(*end)););
+}
+
+int glv_render_list_end_replace(glv_render_list *render_list) {
+    GLV_OK_TRY(RenderList(render_list).EndReplace(););
 }
 
 int glv_render_list_save_instances(glv_render_list *render_list) {

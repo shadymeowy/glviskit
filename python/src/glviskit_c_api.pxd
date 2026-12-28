@@ -15,6 +15,8 @@ cdef extern from "glviskit/c_api.h":
         pass
     ctypedef struct glv_controller:
         pass
+    ctypedef struct glv_cursor:
+        pass
 
     enum:
         GLV_ERROR
@@ -156,6 +158,12 @@ cdef extern from "glviskit/c_api.h":
     int glv_render_list_save(glv_render_list *render_list)
     int glv_render_list_restore(glv_render_list *render_list)
     int glv_render_list_clear(glv_render_list *render_list)
+    int glv_render_list_get_cursor(glv_render_list *render_list,
+                                   glv_cursor *out_cursor)
+    int glv_render_list_begin_replace(glv_render_list *render_list,
+                                      const glv_cursor *begin,
+                                      const glv_cursor *end)
+    int glv_render_list_end_replace(glv_render_list *render_list)
     int glv_render_list_save_instances(glv_render_list *render_list)
     int glv_render_list_restore_instances(glv_render_list *render_list)
     int glv_render_list_clear_instances(glv_render_list *render_list)

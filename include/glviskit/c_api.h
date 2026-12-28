@@ -26,6 +26,20 @@ typedef struct glv_path glv_path;
 typedef struct glv_mesh glv_mesh;
 typedef struct glv_controller glv_controller;
 
+typedef struct glv_cursor_position {
+    size_t vertex;
+    size_t index;
+} glv_cursor_position;
+
+/* marks a position in a render list, only meaningful for that list */
+typedef struct glv_cursor {
+    glv_cursor_position line;
+    glv_cursor_position point;
+    glv_cursor_position circle;
+    glv_cursor_position mesh;
+    glv_cursor_position symbol;
+} glv_cursor;
+
 enum {
     GLV_ERROR = -1,
     GLV_OK = 0,
@@ -217,6 +231,17 @@ GLVISKIT_C_API int glv_render_list_add_instance_matrix(
 GLVISKIT_C_API int glv_render_list_save(glv_render_list *render_list);
 GLVISKIT_C_API int glv_render_list_restore(glv_render_list *render_list);
 GLVISKIT_C_API int glv_render_list_clear(glv_render_list *render_list);
+/* cursors taken before and after some draw calls delimit what they have drawn.
+ * between begin_replace and end_replace, draws overwrite that range instead of
+ * appending. drawing more than what fits fails, end_replace erases what is
+ * left in the range and restores color and size. it must be called also after
+ * a failed draw. */
+GLVISKIT_C_API int glv_render_list_get_cursor(glv_render_list *render_list,
+                                              glv_cursor *out_cursor);
+GLVISKIT_C_API int glv_render_list_begin_replace(glv_render_list *render_list,
+                                                 const glv_cursor *begin,
+                                                 const glv_cursor *end);
+GLVISKIT_C_API int glv_render_list_end_replace(glv_render_list *render_list);
 GLVISKIT_C_API int glv_render_list_save_instances(glv_render_list *render_list);
 GLVISKIT_C_API int glv_render_list_restore_instances(
     glv_render_list *render_list);

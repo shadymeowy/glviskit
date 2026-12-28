@@ -40,6 +40,7 @@ export symbol!, character!, marker!, text!
 export MarkerType, Square, Triangle, Diamond, Ring, Circle
 export TextAlign, Left, Center, Right
 export path_begin, mesh_begin, color!, size!, add_instance!
+export Cursor, cursor
 export save!, restore!, clear!, save_instances!, restore_instances!, clear_instances!
 export line_to!, close!, line_end!, vertex!, triangle!
 export NullController, FirstPersonController, SphericalController
@@ -129,6 +130,25 @@ Immediate-mode UI handle for a window, obtained with `window.ui`. Pass it to
 """
 struct WindowUI
     window::Window
+end
+
+struct CursorPosition
+    vertex::Csize_t
+    index::Csize_t
+end
+
+"""
+    Cursor
+
+A position in a render list, taken with [`cursor`](@ref). Two of them delimit a
+range for [`replace!`](@ref).
+"""
+struct Cursor
+    line::CursorPosition
+    point::CursorPosition
+    circle::CursorPosition
+    mesh::CursorPosition
+    symbol::CursorPosition
 end
 
 # --- array coercion -------------------------------------------------------
@@ -396,6 +416,38 @@ restore_instances!
 
 "Clear all instances from the render list."
 clear_instances!
+
+"""
+    cursor(rl)
+
+Get the current position. Cursors taken before and after some draw calls delimit
+what they have drawn.
+"""
+function cursor(rl::RenderList)
+    c = Ref{Cursor}()
+    check(ccall((:glv_render_list_get_cursor, lib), Cint, (Ptr{Cvoid}, Ptr{Cursor}), rl, c))
+    return c[]
+end
+
+"""
+    replace!(rl, from, to) do
+        ...
+    end
+
+Replace what was drawn between two cursors with what the block draws. Drawing
+more than what fits throws, drawing less erases the rest. Color and size are
+restored afterwards. Returns `rl`.
+"""
+function Base.replace!(f::Base.Callable, rl::RenderList, from::Cursor, to::Cursor)
+    check(ccall((:glv_render_list_begin_replace, lib), Cint,
+        (Ptr{Cvoid}, Ref{Cursor}, Ref{Cursor}), rl, from, to))
+    try
+        f()
+    finally
+        check(ccall((:glv_render_list_end_replace, lib), Cint, (Ptr{Cvoid},), rl))
+    end
+    return rl
+end
 
 function Base.getproperty(rl::RenderList, s::Symbol)
     s === :ptr && return getfield(rl, :ptr)

@@ -3,6 +3,7 @@
 # cython: wraparound=False
 
 from libc.stddef cimport size_t
+from libc.string cimport memcmp
 from libc.stdint cimport uint8_t, int32_t
 
 from glviskit_c_api cimport *
@@ -373,6 +374,18 @@ cdef class Camera:
         _check(glv_camera_set_preserve_aspect_ratio(self.ptr, <int>bool(value)))
 
 
+cdef class Cursor:
+    cdef glv_cursor value
+
+    def __init__(self):
+        raise TypeError("glviskit.Cursor cannot be constructed directly")
+
+    def __eq__(self, other):
+        if not isinstance(other, Cursor):
+            return NotImplemented
+        return memcmp(&self.value, &(<Cursor>other).value, sizeof(glv_cursor)) == 0
+
+
 cdef class RenderList:
     cdef glv_render_list *ptr
 
@@ -689,6 +702,20 @@ cdef class RenderList:
     def clear(self):
         _check(glv_render_list_clear(self.ptr))
 
+    def cursor(self):
+        cdef Cursor obj = Cursor.__new__(Cursor)
+        _check(glv_render_list_get_cursor(self.ptr, &obj.value))
+        return obj
+
+    def begin_replace(self, Cursor begin not None, Cursor end not None):
+        _check(glv_render_list_begin_replace(self.ptr, &begin.value, &end.value))
+
+    def end_replace(self):
+        _check(glv_render_list_end_replace(self.ptr))
+
+    def replace(self, Cursor begin not None, Cursor end not None):
+        return _Replace(self, begin, end)
+
     def save_instances(self):
         _check(glv_render_list_save_instances(self.ptr))
 
@@ -707,6 +734,25 @@ cdef class RenderList:
     @enabled.setter
     def enabled(self, value):
         _check(glv_render_list_set_enabled(self.ptr, <int>bool(value)))
+
+
+cdef class _Replace:
+    cdef RenderList render_list
+    cdef Cursor begin
+    cdef Cursor end
+
+    def __cinit__(self, RenderList render_list, Cursor begin, Cursor end):
+        self.render_list = render_list
+        self.begin = begin
+        self.end = end
+
+    def __enter__(self):
+        self.render_list.begin_replace(self.begin, self.end)
+        return self.render_list
+
+    def __exit__(self, exc_type, exc, tb):
+        self.render_list.end_replace()
+        return False
 
 
 cdef class Path:
