@@ -12,7 +12,7 @@ namespace glviskit {
 
 class Camera {
    public:
-    Camera() { PerspectiveFov(glm::radians(60.0F), glm::radians(60.0F)); }
+    Camera() { PerspectiveFov(60.0F, 60.0F); }
 
     // get the transformation matrix of the camera
     // M = M_intr * T_spherical * R_cam^-1 * T_cam^-1
