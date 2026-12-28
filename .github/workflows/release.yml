@@ -98,7 +98,7 @@ jobs:
           name: bundle-${{ matrix.triplet }}
           path: prebuilt
 
-      - uses: pypa/cibuildwheel@v4.3.1
+      - uses: pypa/cibuildwheel@v4.4.0
         env:
           CIBW_ARCHS: ${{ matrix.archs }}
           CIBW_SKIP: ${{ matrix.skip }}
