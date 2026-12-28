@@ -127,6 +127,12 @@ cdef class Window:
             <float>color[2], <float>color[3]))
 
     @property
+    def size_in_pixels(self):
+        cdef int width, height
+        _check(glv_window_get_size_in_pixels(self.ptr, &width, &height))
+        return [width, height]
+
+    @property
     def controller(self):
         cdef glv_controller *handle = glv_window_get_controller(self.ptr)
         cdef int kind
@@ -661,6 +667,16 @@ cdef class RenderList:
     def size(self, size):
         _check(glv_render_list_size(self.ptr, <float>size))
 
+    def get_color(self):
+        cdef float r, g, b, a
+        _check(glv_render_list_get_color(self.ptr, &r, &g, &b, &a))
+        return [r, g, b, a]
+
+    def get_size(self):
+        cdef float value
+        _check(glv_render_list_get_size(self.ptr, &value))
+        return value
+
     def add_instance(self, pos=None, rot=None, scale=None):
         cdef float matrix[16]
         cdef Py_ssize_t row, col
@@ -814,6 +830,17 @@ cdef class Path:
     def size(self, size):
         _check(glv_path_size(self.ptr, <float>size))
 
+    def get_color(self):
+        cdef float r, g, b, a
+        _check(glv_path_get_color(self.ptr, &r, &g, &b, &a))
+        return [r, g, b, a]
+
+    def get_size(self):
+        cdef float value
+        _check(glv_path_get_size(self.ptr, &value))
+        return value
+
+
 
 cdef class Mesh:
     cdef glv_mesh *ptr
@@ -883,6 +910,17 @@ cdef class Mesh:
         _check(glv_mesh_color(
             self.ptr, <float>color[0], <float>color[1],
             <float>color[2], <float>color[3]))
+
+    def get_color(self):
+        cdef float r, g, b, a
+        _check(glv_mesh_get_color(self.ptr, &r, &g, &b, &a))
+        return [r, g, b, a]
+
+    @property
+    def vertex_count(self):
+        cdef size_t value
+        _check(glv_mesh_vertex_count(self.ptr, &value))
+        return value
 
 
 cdef class BaseController:

@@ -39,10 +39,10 @@ export point!, circle!, line!, polygon!, polyline!, fill_polygon!, triangles!
 export symbol!, character!, marker!, text!
 export MarkerType, Square, Triangle, Diamond, Ring, Circle
 export TextAlign, Left, Center, Right
-export path_begin, mesh_begin, color!, size!, add_instance!
+export path_begin, mesh_begin, color!, size!, get_color, get_size, add_instance!
 export Cursor, cursor
 export save!, restore!, clear!, save_instances!, restore_instances!, clear_instances!
-export line_to!, close!, line_end!, vertex!, triangle!
+export line_to!, close!, line_end!, vertex!, triangle!, vertex_count
 export NullController, FirstPersonController, SphericalController
 export WindowUI, ui_new_frame, panel
 export text, separator, same_line, button, checkbox!
@@ -92,8 +92,8 @@ end
     Window
 
 A window owning an OpenGL context. Read/write properties: `background_color`
-(`(r, g, b, a)`), `camera`, `controller`. Read-only property `ui` returns the
-immediate-mode UI handle ([`WindowUI`](@ref)).
+(`(r, g, b, a)`), `camera`, `controller`. Read-only properties: `size_in_pixels`
+(`(width, height)`) and `ui`, the immediate-mode UI handle ([`WindowUI`](@ref)).
 """
 Window
 
@@ -119,7 +119,13 @@ Path
 "A persistent triangle-mesh builder created with [`mesh_begin`](@ref)."
 Mesh
 
-"Camera input handler; see [`NullController`](@ref), [`FirstPersonController`](@ref), [`SphericalController`](@ref)."
+"""
+    BaseController
+
+Camera input handler; see [`NullController`](@ref), [`FirstPersonController`](@ref),
+[`SphericalController`](@ref). Read-only property `type` is `:null`, `:first_person`,
+`:spherical` or `:unknown`.
+"""
 BaseController
 
 """
@@ -164,13 +170,13 @@ _ptr(A::Array) = A
 for (T, cget, sget) in ((:RenderList, :glv_render_list_get_color, :glv_render_list_get_size),
     (:Path, :glv_path_get_color, :glv_path_get_size))
     @eval begin
-        function _get_color(h::$T)
+        function get_color(h::$T)
             r = Ref{F32}(); g = Ref{F32}(); b = Ref{F32}(); a = Ref{F32}()
             check(ccall(($(QuoteNode(cget)), lib), Cint,
                 (Ptr{Cvoid}, Ptr{F32}, Ptr{F32}, Ptr{F32}, Ptr{F32}), h, r, g, b, a))
             return (r[], g[], b[], a[])
         end
-        function _get_size(h::$T)
+        function get_size(h::$T)
             s = Ref{F32}()
             check(ccall(($(QuoteNode(sget)), lib), Cint, (Ptr{Cvoid}, Ptr{F32}), h, s))
             return s[]
@@ -179,16 +185,26 @@ for (T, cget, sget) in ((:RenderList, :glv_render_list_get_color, :glv_render_li
 end
 
 # mesh carries only a color
-function _get_color(m::Mesh)
+function get_color(m::Mesh)
     r = Ref{F32}(); g = Ref{F32}(); b = Ref{F32}(); a = Ref{F32}()
     check(ccall((:glv_mesh_get_color, lib), Cint,
         (Ptr{Cvoid}, Ptr{F32}, Ptr{F32}, Ptr{F32}, Ptr{F32}), m, r, g, b, a))
     return (r[], g[], b[], a[])
 end
 
+"""
+    get_color(builder)
+
+Current color `(r, g, b, a)` of a [`RenderList`](@ref), [`Path`](@ref) or [`Mesh`](@ref).
+"""
+get_color
+
+"Current size of a [`RenderList`](@ref) or [`Path`](@ref)."
+get_size
+
 _resolve_cs(h, color, size) =
-    (color === nothing ? _get_color(h) : color,
-     size === nothing ? _get_size(h) : size)
+    (color === nothing ? get_color(h) : color,
+     size === nothing ? get_size(h) : size)
 
 # --- top level ------------------------------------------------------------
 
@@ -239,11 +255,8 @@ render(w::Window) = check(ccall((:glv_window_render, lib), Cint, (Ptr{Cvoid},), 
 
 "Capture the window into a fresh `4 × W × H` `UInt8` RGBA array."
 function capture_rgba(w::Window)
-    width = Ref{Cint}()
-    height = Ref{Cint}()
-    check(ccall((:glv_window_get_size_in_pixels, lib), Cint,
-        (Ptr{Cvoid}, Ptr{Cint}, Ptr{Cint}), w, width, height))
-    buf = Array{UInt8}(undef, 4, width[], height[])  # column-major == C row-major (H, W, 4)
+    width, height = w.size_in_pixels
+    buf = Array{UInt8}(undef, 4, width, height)  # column-major == C row-major (H, W, 4)
     check(ccall((:glv_window_capture_rgba, lib), Cint, (Ptr{Cvoid}, Ptr{UInt8}, Csize_t),
         w, buf, length(buf)))
     return buf
@@ -263,6 +276,12 @@ function Base.getproperty(w::Window, s::Symbol)
         return Camera(ccall((:glv_window_get_camera, lib), Ptr{Cvoid}, (Ptr{Cvoid},), w))
     elseif s === :controller
         return BaseController(ccall((:glv_window_get_controller, lib), Ptr{Cvoid}, (Ptr{Cvoid},), w))
+    elseif s === :size_in_pixels
+        width = Ref{Cint}()
+        height = Ref{Cint}()
+        check(ccall((:glv_window_get_size_in_pixels, lib), Cint,
+            (Ptr{Cvoid}, Ptr{Cint}, Ptr{Cint}), w, width, height))
+        return (Int(width[]), Int(height[]))
     elseif s === :ui
         return WindowUI(w)
     end
@@ -757,7 +776,7 @@ function vertex!(m::Mesh, pts::AbstractMatrix{<:Real}; colors=nothing)
 end
 
 function vertex!(m::Mesh, p::AbstractVector{<:Real}; color=nothing)
-    color = color === nothing ? _get_color(m) : color
+    color = color === nothing ? get_color(m) : color
     idx = Ref{Csize_t}()
     check(ccall((:glv_mesh_vertex, lib), Cint,
         (Ptr{Cvoid}, F32, F32, F32, F32, F32, F32, F32, Ptr{Csize_t}),
@@ -782,6 +801,13 @@ end
 triangle!(m::Mesh, i0::Integer, i1::Integer, i2::Integer) =
     check(ccall((:glv_mesh_triangle, lib), Cint, (Ptr{Cvoid}, Csize_t, Csize_t, Csize_t), m, i0, i1, i2))
 
+"Number of vertices added to the mesh."
+function vertex_count(m::Mesh)
+    n = Ref{Csize_t}()
+    check(ccall((:glv_mesh_vertex_count, lib), Cint, (Ptr{Cvoid}, Ptr{Csize_t}), m, n))
+    return Int(n[])
+end
+
 "Set the current color `(r, g, b, a)` for subsequent mesh vertices."
 color!(m::Mesh, c) = check(ccall((:glv_mesh_color, lib), Cint, (Ptr{Cvoid}, F32, F32, F32, F32),
     m, c[1], c[2], c[3], c[4]))
@@ -799,6 +825,10 @@ SphericalController() = BaseController(ccall((:glv_create_spherical_controller, 
 
 function Base.getproperty(c::BaseController, s::Symbol)
     s === :ptr && return getfield(c, :ptr)
+    if s === :type
+        t = ccall((:glv_controller_get_type, lib), Cint, (Ptr{Cvoid},), c)
+        return t == 0 ? :null : t == 1 ? :first_person : t == 2 ? :spherical : :unknown
+    end
     v = Ref{F32}()
     if s === :key_move_sensitivity
         check(ccall((:glv_controller_get_key_move_sensitivity, lib), Cint, (Ptr{Cvoid}, Ptr{F32}), c, v))

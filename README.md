@@ -454,6 +454,8 @@ For lower-level incremental building, Python exposes the same builder objects as
 - `path_begin()` with `line_to(...)`, `line_end()`, and `close()`
 - `mesh_begin()` with `vertex(...)` and `triangle(...)`
 
+The current drawing state can be read back with `get_color()` and `get_size()`, and `mesh.vertex_count` gives the number of vertices added so far. `window.size_in_pixels` is the size `capture_rgba(...)` expects.
+
 `Path.line_to(...)` accepts batched point arrays, optional matching color arrays, and optional size arrays. `Mesh.vertex(...)` accepts batched point arrays and optional matching color arrays. `Mesh.triangle(...)` accepts either an `N x 3` index array or a single `(i0, i1, i2)` triangle.
 
 The C++ API stays smaller and more explicit, while the Python API adds batching and convenience where it actually avoids Python-side loops. The package also ships generated type stubs and docstrings.

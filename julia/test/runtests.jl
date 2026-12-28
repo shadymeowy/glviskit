@@ -68,6 +68,18 @@ end
             triangle!(m, Int32[0 3; 1 4; 2 5])
             @test vertex!(m, [1.0, 2.0, 3.0]) == 6
             triangle!(m, 0, 1, 2)
+            @test vertex_count(m) == 7
+        end
+
+        @testset "getters" begin
+            for h in (create_render_list(), path_begin(rl), mesh_begin(rl))
+                color!(h, (0.25, 0.5, 0.75, 1))
+                @test get_color(h) == (0.25f0, 0.5f0, 0.75f0, 1.0f0)
+            end
+            p = path_begin(rl)
+            size!(p, 3)
+            @test get_size(p) == 3
+            @test size(capture_rgba(win)) == (4, win.size_in_pixels...)
         end
 
         @testset "cursors" begin
@@ -83,7 +95,7 @@ end
             size!(rl2, 2)
             @test replace!(() -> (size!(rl2, 5); draw(2)), rl2, a, b) === rl2
             @test cursor(rl2) == c                                       # nothing appended
-            @test GLViskit._get_size(rl2) == 2                           # state restored
+            @test get_size(rl2) == 2                           # state restored
             render()
             @test replace!(() -> nothing, rl2, a, c) === rl2             # erase
             render()
@@ -119,6 +131,9 @@ end
             c = win.controller
             c.mouse_sensitivity = 0.25
             @test c.mouse_sensitivity ≈ 0.25f0
+            @test c.type === :spherical
+            @test NullController().type === :null
+            @test FirstPersonController().type === :first_person
         end
     end
 end

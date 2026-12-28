@@ -64,6 +64,11 @@ class Window:
     @background_color.setter
     def background_color(self, arg: Sequence[float], /) -> None: ...
     @property
+    def size_in_pixels(self) -> list[int]:
+        """Width and height of the window in pixels, `capture_rgba` expects an
+        image of shape (height, width, 4)"""
+
+    @property
     def controller(self) -> BaseController:
         """Camera controller of the window"""
 
@@ -364,6 +369,12 @@ class RenderList:
     def size(self, size: float) -> None:
         """Set the current drawing size"""
 
+    def get_color(self) -> list[float]:
+        """Get the current drawing color"""
+
+    def get_size(self) -> float:
+        """Get the current drawing size"""
+
     @overload
     def add_instance(self, transform: Matrix44) -> None:
         """Add an instance using a 4x4 row-major transform matrix"""
@@ -446,6 +457,12 @@ class Path:
     def size(self, size: float) -> None:
         """Set the current drawing size"""
 
+    def get_color(self) -> list[float]:
+        """Get the current drawing color"""
+
+    def get_size(self) -> float:
+        """Get the current drawing size"""
+
 class Mesh:
     @overload
     def vertex(self, points: Points1, colors: Colors1 = ...) -> list[int]:
@@ -465,6 +482,13 @@ class Mesh:
 
     def color(self, c: Sequence[float]) -> None:
         """Set the current drawing color"""
+
+    def get_color(self) -> list[float]:
+        """Get the current drawing color"""
+
+    @property
+    def vertex_count(self) -> int:
+        """Number of vertices added to the mesh"""
 
 class BaseController: ...
 
