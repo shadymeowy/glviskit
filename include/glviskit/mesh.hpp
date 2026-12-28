@@ -41,9 +41,7 @@ class Mesh {
         const GLuint v2 = state.vertex_mapping.at(i2);
 
         auto &ebo = render_state->mesh_buffer_.EBO();
-        ebo.Append(v0);
-        ebo.Append(v1);
-        ebo.Append(v2);
+        ebo.Append({v0, v1, v2});
     }
 
     void Color(const glm::vec4 &c) { state.color = c; }

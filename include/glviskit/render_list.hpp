@@ -85,7 +85,7 @@ class RenderList {
         auto &vbo = render_state_->point_buffer_.VBO();
         auto &ebo = render_state_->point_buffer_.EBO();
 
-        size_t index = vbo.Head();
+        const auto index = static_cast<GLuint>(vbo.Head());
         vbo.Append({.position = position, .color = color, .size = size});
         ebo.Append(index);
     }
@@ -99,20 +99,16 @@ class RenderList {
     void Circle(glm::vec3 circle, glm::vec4 color, float size) {
         auto &vbo = render_state_->circle_buffer_.VBO();
         auto &ebo = render_state_->circle_buffer_.EBO();
-        size_t index = vbo.Head();
+        const auto index = static_cast<GLuint>(vbo.Head());
         auto s = size;
         // four vertices
-        vbo.Append({.circle = circle, .position = {-s, -s, 0}, .color = color});
-        vbo.Append({.circle = circle, .position = {s, -s, 0}, .color = color});
-        vbo.Append({.circle = circle, .position = {s, s, 0}, .color = color});
-        vbo.Append({.circle = circle, .position = {-s, s, 0}, .color = color});
+        vbo.Append(
+            {{.circle = circle, .position = {-s, -s, 0}, .color = color},
+             {.circle = circle, .position = {s, -s, 0}, .color = color},
+             {.circle = circle, .position = {s, s, 0}, .color = color},
+             {.circle = circle, .position = {-s, s, 0}, .color = color}});
         // two triangles
-        ebo.Append(index + 0);
-        ebo.Append(index + 1);
-        ebo.Append(index + 2);
-        ebo.Append(index + 2);
-        ebo.Append(index + 3);
-        ebo.Append(index + 0);
+        ebo.Append({index, index + 1, index + 2, index + 2, index + 3, index});
     }
 
     void Circle(glm::vec3 circle, glm::vec4 color) {
@@ -125,7 +121,7 @@ class RenderList {
                 float size, int overlay = 0) {
         auto &vbo = render_state_->symbol_buffer_.VBO();
         auto &ebo = render_state_->symbol_buffer_.EBO();
-        size_t index = vbo.Head();
+        const auto index = static_cast<GLuint>(vbo.Head());
         auto fidx = static_cast<float>(idx);
 
         auto ov = static_cast<float>(overlay);
@@ -136,37 +132,32 @@ class RenderList {
         float t = -offset.y + h;
         float b = -offset.y - h;
         // four corners (BL, BR, TR, TL)
-        vbo.Append({.anchor = anchor,
-                    .offset = {l, b},
-                    .corner = {0.0F, 0.0F},
-                    .idx = fidx,
-                    .color = color,
-                    .overlay = ov});
-        vbo.Append({.anchor = anchor,
-                    .offset = {r, b},
-                    .corner = {1.0F, 0.0F},
-                    .idx = fidx,
-                    .color = color,
-                    .overlay = ov});
-        vbo.Append({.anchor = anchor,
-                    .offset = {r, t},
-                    .corner = {1.0F, 1.0F},
-                    .idx = fidx,
-                    .color = color,
-                    .overlay = ov});
-        vbo.Append({.anchor = anchor,
-                    .offset = {l, t},
-                    .corner = {0.0F, 1.0F},
-                    .idx = fidx,
-                    .color = color,
-                    .overlay = ov});
+        vbo.Append({{.anchor = anchor,
+                     .offset = {l, b},
+                     .corner = {0.0F, 0.0F},
+                     .idx = fidx,
+                     .color = color,
+                     .overlay = ov},
+                    {.anchor = anchor,
+                     .offset = {r, b},
+                     .corner = {1.0F, 0.0F},
+                     .idx = fidx,
+                     .color = color,
+                     .overlay = ov},
+                    {.anchor = anchor,
+                     .offset = {r, t},
+                     .corner = {1.0F, 1.0F},
+                     .idx = fidx,
+                     .color = color,
+                     .overlay = ov},
+                    {.anchor = anchor,
+                     .offset = {l, t},
+                     .corner = {0.0F, 1.0F},
+                     .idx = fidx,
+                     .color = color,
+                     .overlay = ov}});
         // two triangles
-        ebo.Append(index + 0);
-        ebo.Append(index + 1);
-        ebo.Append(index + 2);
-        ebo.Append(index + 2);
-        ebo.Append(index + 3);
-        ebo.Append(index + 0);
+        ebo.Append({index, index + 1, index + 2, index + 2, index + 3, index});
     }
 
     void Symbol(int idx, glm::vec3 anchor, glm::vec2 offset, glm::vec4 color) {
@@ -290,16 +281,15 @@ class RenderList {
 
         auto &vbo = render_state_->mesh_buffer_.VBO();
         auto &ebo = render_state_->mesh_buffer_.EBO();
-        const size_t base = vbo.Head();
+        const auto base = static_cast<GLuint>(vbo.Head());
 
         for (const auto &vertex : vertices) {
             vbo.Append({.position = vertex, .color = state.color});
         }
 
         for (const auto &triangle : indices) {
-            ebo.Append(static_cast<GLuint>(base + triangle.x));
-            ebo.Append(static_cast<GLuint>(base + triangle.y));
-            ebo.Append(static_cast<GLuint>(base + triangle.z));
+            ebo.Append(
+                {base + triangle.x, base + triangle.y, base + triangle.z});
         }
     }
 
@@ -314,16 +304,15 @@ class RenderList {
 
         auto &vbo = render_state_->mesh_buffer_.VBO();
         auto &ebo = render_state_->mesh_buffer_.EBO();
-        const size_t base = vbo.Head();
+        const auto base = static_cast<GLuint>(vbo.Head());
 
         for (size_t i = 0; i < vertices.size(); ++i) {
             vbo.Append({.position = vertices[i], .color = colors[i]});
         }
 
         for (const auto &triangle : indices) {
-            ebo.Append(static_cast<GLuint>(base + triangle.x));
-            ebo.Append(static_cast<GLuint>(base + triangle.y));
-            ebo.Append(static_cast<GLuint>(base + triangle.z));
+            ebo.Append(
+                {base + triangle.x, base + triangle.y, base + triangle.z});
         }
     }
 

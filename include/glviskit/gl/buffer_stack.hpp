@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <stdexcept>
@@ -29,6 +30,20 @@ class BufferStack {
             throw std::length_error("Replacement does not fit in the range");
         }
         elements[head++] = element;
+    }
+
+    // add several elements at once, all or none, much cheaper than one by one
+    void Append(std::initializer_list<T> batch) {
+        if (!replacing) {
+            elements.insert(elements.end(), batch);
+            return;
+        }
+
+        if (batch.size() > replace_end - head) {
+            throw std::length_error("Replacement does not fit in the range");
+        }
+        std::copy(batch.begin(), batch.end(), elements.begin() + head);
+        head += batch.size();
     }
 
     // redirect the head to overwrite the elements in [begin, end)

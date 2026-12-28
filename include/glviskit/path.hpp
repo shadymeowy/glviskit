@@ -59,17 +59,14 @@ class Path {
             return;
         }
 
-        const size_t index_current = AppendSegment(
+        const GLuint index_current = AppendSegment(
             state.line_first, state.color_first, state.size_first);
 
         // connect the closing segment back to the first segment
         auto &ebo = render_state->line_buffer_.EBO();
-        ebo.Append(index_current + 2);
-        ebo.Append(state.index_first + 0);
-        ebo.Append(index_current + 3);
-        ebo.Append(index_current + 3);
-        ebo.Append(state.index_first + 0);
-        ebo.Append(state.index_first + 1);
+        ebo.Append({index_current + 2, state.index_first, index_current + 3,
+                    index_current + 3, state.index_first,
+                    state.index_first + 1});
 
         LineEnd();
     }
@@ -81,44 +78,37 @@ class Path {
 
    private:
     auto AppendSegment(glm::vec3 position, const glm::vec4 &color, float size)
-        -> size_t {
+        -> GLuint {
         auto &vbo = render_state->line_buffer_.VBO();
         auto &ebo = render_state->line_buffer_.EBO();
 
-        const size_t index_current = vbo.Head();
+        const auto index_current = static_cast<GLuint>(vbo.Head());
         auto direction = position - state.line_prev;
 
-        vbo.Append({.position = state.line_prev,
-                    .velocity = direction,
-                    .color = state.color_prev,
-                    .size = state.size_prev});
-        vbo.Append({.position = state.line_prev,
-                    .velocity = direction,
-                    .color = state.color_prev,
-                    .size = -state.size_prev});
-        vbo.Append({.position = position,
-                    .velocity = direction,
-                    .color = color,
-                    .size = size});
-        vbo.Append({.position = position,
-                    .velocity = direction,
-                    .color = color,
-                    .size = -size});
+        vbo.Append({{.position = state.line_prev,
+                     .velocity = direction,
+                     .color = state.color_prev,
+                     .size = state.size_prev},
+                    {.position = state.line_prev,
+                     .velocity = direction,
+                     .color = state.color_prev,
+                     .size = -state.size_prev},
+                    {.position = position,
+                     .velocity = direction,
+                     .color = color,
+                     .size = size},
+                    {.position = position,
+                     .velocity = direction,
+                     .color = color,
+                     .size = -size}});
 
-        ebo.Append(index_current + 0);
-        ebo.Append(index_current + 2);
-        ebo.Append(index_current + 1);
-        ebo.Append(index_current + 1);
-        ebo.Append(index_current + 2);
-        ebo.Append(index_current + 3);
+        ebo.Append({index_current, index_current + 2, index_current + 1,
+                    index_current + 1, index_current + 2, index_current + 3});
 
         if (state.line_counter > 1) {
-            ebo.Append(state.index_prev + 2);
-            ebo.Append(index_current + 0);
-            ebo.Append(state.index_prev + 3);
-            ebo.Append(state.index_prev + 3);
-            ebo.Append(index_current + 0);
-            ebo.Append(index_current + 1);
+            ebo.Append({state.index_prev + 2, index_current,
+                        state.index_prev + 3, state.index_prev + 3,
+                        index_current, index_current + 1});
         } else {
             state.index_first = index_current;
         }
@@ -147,8 +137,8 @@ class Path {
         float size_first = 1.0F;
 
         // previous ebo index
-        size_t index_prev = 0;
-        size_t index_first = 0;
+        GLuint index_prev = 0;
+        GLuint index_first = 0;
     };
 
     // associated render state
