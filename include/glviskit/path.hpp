@@ -15,6 +15,10 @@ class Path {
         : render_state{std::move(render_state)},
           scope{this->render_state->scope_} {}
 
+    // non-copyable, a copy would miss Restore and Clear of the render list
+    Path(const Path &) = delete;
+    auto operator=(const Path &) -> Path & = delete;
+
     // Efficient way to draw connected lines
     void LineTo(glm::vec3 position, glm::vec4 color, float size) {
         render_state->CheckScope(scope);

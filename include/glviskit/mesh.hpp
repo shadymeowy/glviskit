@@ -14,6 +14,10 @@ class Mesh {
         : render_state{std::move(render_state)},
           scope{this->render_state->scope_} {}
 
+    // non-copyable, a copy would miss Restore and Clear of the render list
+    Mesh(const Mesh &) = delete;
+    auto operator=(const Mesh &) -> Mesh & = delete;
+
     auto Vertex(glm::vec3 position, glm::vec4 color) -> size_t {
         render_state->CheckScope(scope);
 

@@ -31,6 +31,10 @@ class RenderList {
         AddInstance(glm::mat4{1.0F});
     }
 
+    // non-copyable, a copy would not know about the paths and meshes
+    RenderList(const RenderList &) = delete;
+    auto operator=(const RenderList &) -> RenderList & = delete;
+
     void Line(glm::vec3 start, glm::vec3 end, glm::vec4 color, float size) {
         Path path{render_state_};
         path.Color(color);
