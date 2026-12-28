@@ -41,6 +41,22 @@ end
             @test line!(rl, [0, 0, 0], [1, 1, 1]) === rl
         end
 
+        @testset "sizes without colors" begin
+            function shot(draw)
+                rl2 = create_render_list()
+                add_render_list!(win, rl2)
+                draw(rl2)
+                render(win)
+                render(win)
+                rl2.enabled = false
+                return capture_rgba(win)
+            end
+            pt = Float32[0; 0; -3;;]
+            big = shot(l -> circle!(l, pt, colors=ones(4, 1), sizes=[20]))
+            @test shot(l -> circle!(l, pt, sizes=[20])) == big
+            @test shot(l -> circle!(l, pt)) != big
+        end
+
         @testset "path and mesh" begin
             p = path_begin(rl)
             line_to!(p, zeros(Float32, 3, 4))

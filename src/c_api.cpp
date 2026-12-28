@@ -151,6 +151,26 @@ auto Vec4(float r, float g, float b, float a) -> glm::vec4 {
     return {r, g, b, a};
 }
 
+auto At3(const float *xyz, size_t i) -> glm::vec3 {
+    return {xyz[(i * 3) + 0], xyz[(i * 3) + 1], xyz[(i * 3) + 2]};
+}
+
+auto At4(const float *rgba, size_t i) -> glm::vec4 {
+    return {rgba[(i * 4) + 0], rgba[(i * 4) + 1], rgba[(i * 4) + 2],
+            rgba[(i * 4) + 3]};
+}
+
+// element of an optional array, falls back to the current state of the builder
+template <typename Builder>
+auto ColorAt(const Builder &builder, const float *rgba, size_t i) -> glm::vec4 {
+    return rgba == nullptr ? builder.GetColor() : At4(rgba, i);
+}
+
+template <typename Builder>
+auto SizeAt(const Builder &builder, const float *sizes, size_t i) -> float {
+    return sizes == nullptr ? builder.GetSize() : sizes[i];
+}
+
 auto FirstPerson(glv_controller *controller)
     -> glviskit::FirstPersonController * {
     return dynamic_cast<glviskit::FirstPersonController *>(
@@ -432,19 +452,6 @@ int glv_render_list_circle(glv_render_list *render_list, float x, float y,
         RenderList(render_list).Circle(Vec3(x, y, z), Vec4(r, g, b, a), size););
 }
 
-namespace {
-
-auto At3(const float *xyz, size_t i) -> glm::vec3 {
-    return {xyz[(i * 3) + 0], xyz[(i * 3) + 1], xyz[(i * 3) + 2]};
-}
-
-auto At4(const float *rgba, size_t i) -> glm::vec4 {
-    return {rgba[(i * 4) + 0], rgba[(i * 4) + 1], rgba[(i * 4) + 2],
-            rgba[(i * 4) + 3]};
-}
-
-}  // namespace
-
 int glv_render_list_points(glv_render_list *render_list, const float *xyz,
                            const float *rgba, const float *sizes,
                            size_t count) {
@@ -452,13 +459,7 @@ int glv_render_list_points(glv_render_list *render_list, const float *xyz,
         if (count > 0) { Require(xyz, "xyz"); } auto &rl =
             RenderList(render_list);
         for (size_t i = 0; i < count; ++i) {
-            if (rgba == nullptr) {
-                rl.Point(At3(xyz, i));
-            } else if (sizes == nullptr) {
-                rl.Point(At3(xyz, i), At4(rgba, i));
-            } else {
-                rl.Point(At3(xyz, i), At4(rgba, i), sizes[i]);
-            }
+            rl.Point(At3(xyz, i), ColorAt(rl, rgba, i), SizeAt(rl, sizes, i));
         });
 }
 
@@ -469,13 +470,7 @@ int glv_render_list_circles(glv_render_list *render_list, const float *xyz,
         if (count > 0) { Require(xyz, "xyz"); } auto &rl =
             RenderList(render_list);
         for (size_t i = 0; i < count; ++i) {
-            if (rgba == nullptr) {
-                rl.Circle(At3(xyz, i));
-            } else if (sizes == nullptr) {
-                rl.Circle(At3(xyz, i), At4(rgba, i));
-            } else {
-                rl.Circle(At3(xyz, i), At4(rgba, i), sizes[i]);
-            }
+            rl.Circle(At3(xyz, i), ColorAt(rl, rgba, i), SizeAt(rl, sizes, i));
         });
 }
 
@@ -488,13 +483,8 @@ int glv_render_list_lines(glv_render_list *render_list, const float *starts,
             Require(ends, "ends");
         } auto &rl = RenderList(render_list);
         for (size_t i = 0; i < count; ++i) {
-            if (rgba == nullptr) {
-                rl.Line(At3(starts, i), At3(ends, i));
-            } else if (sizes == nullptr) {
-                rl.Line(At3(starts, i), At3(ends, i), At4(rgba, i));
-            } else {
-                rl.Line(At3(starts, i), At3(ends, i), At4(rgba, i), sizes[i]);
-            }
+            rl.Line(At3(starts, i), At3(ends, i), ColorAt(rl, rgba, i),
+                    SizeAt(rl, sizes, i));
         });
 }
 
@@ -508,13 +498,8 @@ int glv_render_list_polygons(glv_render_list *render_list, const float *xyz,
             auto path = rl.PathBegin();
             for (size_t i = 0; i < count; ++i) {
                 size_t o = (g * count) + i;
-                if (rgba != nullptr) {
-                    path->Color(At4(rgba, o));
-                    if (sizes != nullptr) {
-                        path->Size(sizes[o]);
-                    }
-                }
-                path->LineTo(At3(xyz, o));
+                path->LineTo(At3(xyz, o), ColorAt(rl, rgba, o),
+                             SizeAt(rl, sizes, o));
             }
             path->Close();
         });
@@ -530,13 +515,8 @@ int glv_render_list_polylines(glv_render_list *render_list, const float *xyz,
             auto path = rl.PathBegin();
             for (size_t i = 0; i < count; ++i) {
                 size_t o = (g * count) + i;
-                if (rgba != nullptr) {
-                    path->Color(At4(rgba, o));
-                    if (sizes != nullptr) {
-                        path->Size(sizes[o]);
-                    }
-                }
-                path->LineTo(At3(xyz, o));
+                path->LineTo(At3(xyz, o), ColorAt(rl, rgba, o),
+                             SizeAt(rl, sizes, o));
             }
             path->LineEnd();
         });
@@ -596,10 +576,13 @@ int glv_render_list_character(glv_render_list *render_list, int codepoint,
                               float ax, float ay, float az, float ox, float oy,
                               float r, float g, float b, float a, float size,
                               int overlay) {
-    GLV_OK_TRY(RenderList(render_list)
-                   .Character(static_cast<char>(codepoint), Vec3(ax, ay, az),
-                              glm::vec2{ox, oy}, Vec4(r, g, b, a), size,
-                              overlay););
+    GLV_OK_TRY(
+        // not representable as char, ignore as other missing characters
+        if (codepoint < 0 || codepoint > 0xFF) {
+            return GLV_OK;
+        } RenderList(render_list)
+            .Character(static_cast<char>(codepoint), Vec3(ax, ay, az),
+                       glm::vec2{ox, oy}, Vec4(r, g, b, a), size, overlay););
 }
 
 int glv_render_list_marker(glv_render_list *render_list, int type, float ax,
@@ -745,13 +728,7 @@ int glv_path_line_to_many(glv_path *path, const float *xyz, const float *rgba,
     GLV_OK_TRY(
         if (count > 0) { Require(xyz, "xyz"); } auto &p = Path(path);
         for (size_t i = 0; i < count; ++i) {
-            if (rgba == nullptr) {
-                p.LineTo(At3(xyz, i));
-            } else if (sizes == nullptr) {
-                p.LineTo(At3(xyz, i), At4(rgba, i));
-            } else {
-                p.LineTo(At3(xyz, i), At4(rgba, i), sizes[i]);
-            }
+            p.LineTo(At3(xyz, i), ColorAt(p, rgba, i), SizeAt(p, sizes, i));
         });
 }
 

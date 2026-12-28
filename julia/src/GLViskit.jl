@@ -101,7 +101,7 @@ Window
     Camera
 
 Projection and view transform. Read/write properties: `position`, `rotation`
-(`(roll, pitch, yaw)`), `axis_rotation` (quaternion, read-only), `distance`,
+(`(roll, pitch, yaw)`), `axis_rotation` (quaternion `(w, x, y, z)`), `distance`,
 `viewport_size` (read-only), `preserve_aspect_ratio`.
 """
 Camera
@@ -682,7 +682,7 @@ end
 
 Add an instance of the render list's geometry, either from a `4 × 4` transform
 matrix or from position/rotation/scale. A length-4 `rot` is treated as a
-quaternion, a length-3 `rot` as Euler angles.
+quaternion, a length-3 `rot` as axis-angle.
 """
 function add_instance!(rl::RenderList, transform::AbstractMatrix{<:Real})
     size(transform) == (4, 4) || throw(ArgumentError("transform must be 4 × 4"))

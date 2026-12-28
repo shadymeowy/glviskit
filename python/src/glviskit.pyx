@@ -416,12 +416,12 @@ cdef class RenderList:
                     raise ValueError("line batch expects colors shape (N, 4)")
                 c = ca.reshape(-1)
                 c_ptr = &c[0]
-                if size is not None:
-                    za = np.ascontiguousarray(size, dtype=np.float32)
-                    if za.shape[0] != sa.shape[0]:
-                        raise ValueError("line batch expects sizes shape (N,)")
-                    z = za.reshape(-1)
-                    z_ptr = &z[0]
+            if size is not None:
+                za = np.ascontiguousarray(size, dtype=np.float32)
+                if za.shape[0] != sa.shape[0]:
+                    raise ValueError("line batch expects sizes shape (N,)")
+                z = za.reshape(-1)
+                z_ptr = &z[0]
             s = sa.reshape(-1)
             e = ea.reshape(-1)
             _check(glv_render_list_lines(self.ptr, &s[0], &e[0], c_ptr, z_ptr, sa.shape[0]))
@@ -449,12 +449,12 @@ cdef class RenderList:
                     raise ValueError("point batch expects colors shape (N, 4)")
                 c = ca.reshape(-1)
                 c_ptr = &c[0]
-                if size is not None:
-                    za = np.ascontiguousarray(size, dtype=np.float32)
-                    if za.shape[0] != pa.shape[0]:
-                        raise ValueError("point batch expects sizes shape (N,)")
-                    z = za.reshape(-1)
-                    z_ptr = &z[0]
+            if size is not None:
+                za = np.ascontiguousarray(size, dtype=np.float32)
+                if za.shape[0] != pa.shape[0]:
+                    raise ValueError("point batch expects sizes shape (N,)")
+                z = za.reshape(-1)
+                z_ptr = &z[0]
             p = pa.reshape(-1)
             _check(glv_render_list_points(self.ptr, &p[0], c_ptr, z_ptr, pa.shape[0]))
             return None
@@ -480,12 +480,12 @@ cdef class RenderList:
                     raise ValueError("circle batch expects colors shape (N, 4)")
                 c = ca.reshape(-1)
                 c_ptr = &c[0]
-                if size is not None:
-                    za = np.ascontiguousarray(size, dtype=np.float32)
-                    if za.shape[0] != pa.shape[0]:
-                        raise ValueError("circle batch expects sizes shape (N,)")
-                    z = za.reshape(-1)
-                    z_ptr = &z[0]
+            if size is not None:
+                za = np.ascontiguousarray(size, dtype=np.float32)
+                if za.shape[0] != pa.shape[0]:
+                    raise ValueError("circle batch expects sizes shape (N,)")
+                z = za.reshape(-1)
+                z_ptr = &z[0]
             p = pa.reshape(-1)
             _check(glv_render_list_circles(self.ptr, &p[0], c_ptr, z_ptr, pa.shape[0]))
             return None
@@ -514,14 +514,14 @@ cdef class RenderList:
                 raise ValueError("polygon expects colors shape (N, 4) or (B, N, 4)")
             c = ca.reshape(-1)
             c_ptr = &c[0]
-            if sizes is not None:
-                za = np.ascontiguousarray(sizes, dtype=np.float32)
-                if za.ndim == 1:
-                    za = za[None]
-                if za.shape[0] != va.shape[0] or za.shape[1] != va.shape[1]:
-                    raise ValueError("polygon expects sizes shape (N,) or (B, N)")
-                z = za.reshape(-1)
-                z_ptr = &z[0]
+        if sizes is not None:
+            za = np.ascontiguousarray(sizes, dtype=np.float32)
+            if za.ndim == 1:
+                za = za[None]
+            if za.shape[0] != va.shape[0] or za.shape[1] != va.shape[1]:
+                raise ValueError("polygon expects sizes shape (N,) or (B, N)")
+            z = za.reshape(-1)
+            z_ptr = &z[0]
         v = va.reshape(-1)
         _check(glv_render_list_polygons(self.ptr, &v[0], c_ptr, z_ptr, va.shape[0], va.shape[1]))
 
@@ -543,14 +543,14 @@ cdef class RenderList:
                 raise ValueError("polyline expects colors shape (N, 4) or (B, N, 4)")
             c = ca.reshape(-1)
             c_ptr = &c[0]
-            if sizes is not None:
-                za = np.ascontiguousarray(sizes, dtype=np.float32)
-                if za.ndim == 1:
-                    za = za[None]
-                if za.shape[0] != va.shape[0] or za.shape[1] != va.shape[1]:
-                    raise ValueError("polyline expects sizes shape (N,) or (B, N)")
-                z = za.reshape(-1)
-                z_ptr = &z[0]
+        if sizes is not None:
+            za = np.ascontiguousarray(sizes, dtype=np.float32)
+            if za.ndim == 1:
+                za = za[None]
+            if za.shape[0] != va.shape[0] or za.shape[1] != va.shape[1]:
+                raise ValueError("polyline expects sizes shape (N,) or (B, N)")
+            z = za.reshape(-1)
+            z_ptr = &z[0]
         v = va.reshape(-1)
         _check(glv_render_list_polylines(self.ptr, &v[0], c_ptr, z_ptr, va.shape[0], va.shape[1]))
 
@@ -784,12 +784,12 @@ cdef class Path:
                     raise ValueError("line_to batch expects colors shape (N, 4)")
                 c = ca.reshape(-1)
                 c_ptr = &c[0]
-                if size is not None:
-                    za = np.ascontiguousarray(size, dtype=np.float32)
-                    if za.shape[0] != pa.shape[0]:
-                        raise ValueError("line_to batch expects sizes shape (N,)")
-                    z = za.reshape(-1)
-                    z_ptr = &z[0]
+            if size is not None:
+                za = np.ascontiguousarray(size, dtype=np.float32)
+                if za.shape[0] != pa.shape[0]:
+                    raise ValueError("line_to batch expects sizes shape (N,)")
+                z = za.reshape(-1)
+                z_ptr = &z[0]
             p = pa.reshape(-1)
             _check(glv_path_line_to_many(self.ptr, &p[0], c_ptr, z_ptr, pa.shape[0]))
             return None

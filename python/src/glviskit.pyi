@@ -375,7 +375,7 @@ class RenderList:
         rot: Sequence[float] = ...,
         scale: Sequence[float] = ...,
     ) -> None:
-        """Add an instance with position, rotation (euler or quaternion w, x, y, z), and scale"""
+        """Add an instance with position, rotation (axis-angle or quaternion w, x, y, z), and scale"""
 
     def save(self) -> None:
         """Save the current drawing state"""

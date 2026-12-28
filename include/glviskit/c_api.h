@@ -161,6 +161,7 @@ GLVISKIT_C_API int glv_render_list_circle(glv_render_list *render_list, float x,
                                           float y, float z, float r, float g,
                                           float b, float a, float size);
 
+/* batched draws. rgba and sizes can each be NULL to use the current state. */
 GLVISKIT_C_API int glv_render_list_points(glv_render_list *render_list,
                                           const float *xyz, const float *rgba,
                                           const float *sizes, size_t count);
