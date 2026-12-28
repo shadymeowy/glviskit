@@ -221,7 +221,7 @@ void glv_c_api_version(int *major, int *minor, int *patch) {
         *minor = 1;
     }
     if (patch != nullptr) {
-        *patch = 3;
+        *patch = 5;
     }
 }
 

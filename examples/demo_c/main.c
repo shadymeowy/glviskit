@@ -65,23 +65,17 @@ int main(void) {
     CHECK(glv_window_add_render_list(window1, render_list_axes));
     CHECK(glv_window_add_render_list(window2, render_list_axes));
 
-    CHECK(glv_render_list_size(render_list_axes, 5.0F));
-    CHECK(glv_render_list_color(render_list_axes, 1.0F, 0.0F, 0.0F, 1.0F));
     CHECK(glv_render_list_line(render_list_axes, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F,
-                               0.0F));
-    CHECK(glv_render_list_color(render_list_axes, 0.0F, 1.0F, 0.0F, 1.0F));
+                               0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 5.0F));
     CHECK(glv_render_list_line(render_list_axes, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F,
-                               0.0F));
-    CHECK(glv_render_list_color(render_list_axes, 0.0F, 0.0F, 1.0F, 1.0F));
+                               0.0F, 0.0F, 1.0F, 0.0F, 1.0F, 5.0F));
     CHECK(glv_render_list_line(render_list_axes, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F,
-                               1.0F));
+                               1.0F, 0.0F, 0.0F, 1.0F, 1.0F, 5.0F));
 
-    CHECK(glv_render_list_color(render_list, 1.0F, 1.0F, 1.0F, 1.0F));
-    CHECK(glv_render_list_size(render_list, 10.0F));
     for (int i = 0; i < 10; i++) {
-        CHECK(glv_render_list_circle(render_list, (rnf() * 2.0F) - 1.0F,
-                                     (rnf() * 2.0F) - 1.0F,
-                                     (rnf() * 2.0F) - 1.0F));
+        CHECK(glv_render_list_circle(
+            render_list, (rnf() * 2.0F) - 1.0F, (rnf() * 2.0F) - 1.0F,
+            (rnf() * 2.0F) - 1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 10.0F));
     }
 
     camera = glv_window_get_camera(window1);
@@ -116,37 +110,32 @@ int main(void) {
         frame_index++;
 
         for (int i = 0; i < 10; i++) {
-            CHECK(glv_render_list_size(render_list, rnf() + 1.0F));
-            CHECK(
-                glv_render_list_color(render_list, rnf(), rnf(), rnf(), rnf()));
             CHECK(glv_render_list_point(render_list, (rnf() * 2.0F) - 1.0F,
                                         (rnf() * 2.0F) - 1.0F,
-                                        (rnf() * 2.0F) - 1.0F));
+                                        (rnf() * 2.0F) - 1.0F, rnf(), rnf(),
+                                        rnf(), rnf(), rnf() + 1.0F));
         }
 
         if (frame_index % 10 == 0) {
-            CHECK(
-                glv_render_list_color(render_list, rnf(), rnf(), rnf(), rnf()));
-            CHECK(glv_render_list_size(render_list, rnf() * 4.0F));
             CHECK(glv_render_list_line(
                 render_list, (rnf() * 2.0F) - 1.0F, (rnf() * 2.0F) - 1.0F,
                 (rnf() * 2.0F) - 1.0F, (rnf() * 2.0F) - 1.0F,
-                (rnf() * 2.0F) - 1.0F, (rnf() * 2.0F) - 1.0F));
+                (rnf() * 2.0F) - 1.0F, (rnf() * 2.0F) - 1.0F, rnf(), rnf(),
+                rnf(), rnf(), rnf() * 4.0F));
         }
 
         CHECK(glv_render_list_restore(render_list_sine));
 
         glv_path *path = glv_render_list_path_begin(render_list_sine);
         CHECK_PTR(path);
-        CHECK(glv_path_size(path, 4.0F));
         for (int ix = -1000; ix <= 1000; ix++) {
             float x = (float)ix / 1000.0F;
             float y = sinf((50.0F * x) + (10.0F * curr_time));
             float z = cosf((50.0F * x) + (10.0F * curr_time));
 
-            CHECK(glv_path_color(path, (x * 0.5F) + 0.5F, (y * 0.5F) + 0.5F,
-                                 0.5F, 1.0F));
-            CHECK(glv_path_line_to(path, 20.0F * x, 1.5F * y, 1.5F * z));
+            CHECK(glv_path_line_to(path, 20.0F * x, 1.5F * y, 1.5F * z,
+                                   (x * 0.5F) + 0.5F, (y * 0.5F) + 0.5F, 0.5F,
+                                   1.0F, 4.0F));
         }
         CHECK(glv_path_line_end(path));
         glv_path_destroy(path);
